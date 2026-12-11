@@ -112,6 +112,16 @@ h1 {
   pointer-events: none;
 }
 
+/* Zoom controls */
+.react-flow__controls {
+  --xy-controls-button-background-color: var(--color-card);
+  --xy-controls-button-background-color-hover: var(--color-bg);
+  --xy-controls-button-color: var(--color-text);
+  --xy-controls-button-border-color: var(--color-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
 /* Curved branch between books */
 /* Extra class keeps this above React Flow's own edge styles, which load later. */
 .react-flow__edge-path.branch-edge {

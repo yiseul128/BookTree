@@ -1,8 +1,17 @@
-import { ReactFlow, type EdgeTypes, type NodeOrigin, type NodeTypes } from '@xyflow/react'
+import { useMemo } from 'react'
+import {
+  Controls,
+  ReactFlow,
+  type CoordinateExtent,
+  type EdgeTypes,
+  type FitViewOptions,
+  type NodeOrigin,
+  type NodeTypes,
+} from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { BookNode } from './BookNode'
 import { BranchEdge } from './BranchEdge'
-import type { TreeLayout } from './layoutTree'
+import { LEVEL_HEIGHT, type BookNode as BookNodeType, type TreeLayout } from './layoutTree'
 
 /** Positions are the bottom centre of each book, so the tree "stands" on each level. */
 const NODE_ORIGIN: NodeOrigin = [0.5, 1]
@@ -11,11 +20,20 @@ const NODE_ORIGIN: NodeOrigin = [0.5, 1]
 const NODE_TYPES: NodeTypes = { book: BookNode }
 const EDGE_TYPES: EdgeTypes = { branch: BranchEdge }
 
+const MIN_ZOOM = 0.2
+const MAX_ZOOM = 2
+const FIT_VIEW_OPTIONS: FitViewOptions = { padding: 0.15, maxZoom: 1.2 }
+
+/** How far past the tree's edges the user can pan, in tree coordinates. */
+const PAN_MARGIN = 800
+
 type TreeViewProps = {
   layout: TreeLayout
 }
 
 export function TreeView({ layout }: TreeViewProps) {
+  const panLimits = useMemo(() => panExtent(layout.nodes), [layout.nodes])
+
   return (
     <ReactFlow
       nodes={layout.nodes}
@@ -26,6 +44,22 @@ export function TreeView({ layout }: TreeViewProps) {
       nodesDraggable={false}
       nodesConnectable={false}
       fitView
-    />
+      fitViewOptions={FIT_VIEW_OPTIONS}
+      minZoom={MIN_ZOOM}
+      maxZoom={MAX_ZOOM}
+      translateExtent={panLimits}
+    >
+      <Controls showInteractive={false} fitViewOptions={FIT_VIEW_OPTIONS} />
+    </ReactFlow>
   )
+}
+
+/** The area the user can pan around: the tree's bounds plus a generous margin. */
+function panExtent(nodes: BookNodeType[]): CoordinateExtent {
+  const xs = nodes.map((node) => node.position.x)
+  const ys = nodes.map((node) => node.position.y)
+  return [
+    [Math.min(...xs) - PAN_MARGIN, Math.min(...ys) - LEVEL_HEIGHT - PAN_MARGIN],
+    [Math.max(...xs) + PAN_MARGIN, Math.max(...ys) + PAN_MARGIN],
+  ]
 }
