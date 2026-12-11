@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchBooks } from './api/books'
+import { fetchBooks, type Book } from './api/books'
+import { BookDetailsDialog } from './book/BookDetailsDialog'
 import { layoutTree, type TreeLayout } from './tree/layoutTree'
 import { TreeView } from './tree/TreeView'
 
@@ -10,6 +11,7 @@ type LoadState =
 
 function App() {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
+  const [selectedBook, setSelectedBook] = useState<Book | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -29,13 +31,21 @@ function App() {
         <h1>BookTree</h1>
       </header>
       <main className="tree-area">
-        <TreeContent state={state} />
+        <TreeContent state={state} onSelectBook={setSelectedBook} />
       </main>
+      {selectedBook && (
+        <BookDetailsDialog key={selectedBook.id} book={selectedBook} onClose={() => setSelectedBook(null)} />
+      )}
     </div>
   )
 }
 
-function TreeContent({ state }: { state: LoadState }) {
+type TreeContentProps = {
+  state: LoadState
+  onSelectBook: (book: Book) => void
+}
+
+function TreeContent({ state, onSelectBook }: TreeContentProps) {
   switch (state.status) {
     case 'loading':
       return <p className="tree-message">Loading your tree…</p>
@@ -45,7 +55,7 @@ function TreeContent({ state }: { state: LoadState }) {
       if (state.layout.nodes.length === 0) {
         return <p className="tree-message">Your tree is empty. Add your first book to start it.</p>
       }
-      return <TreeView layout={state.layout} />
+      return <TreeView layout={state.layout} onSelectBook={onSelectBook} />
   }
 }
 

@@ -9,9 +9,15 @@ import {
   type NodeTypes,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
+import type { Book } from '../api/books'
 import { BookNode } from './BookNode'
 import { BranchEdge } from './BranchEdge'
-import { LEVEL_HEIGHT, type BookNode as BookNodeType, type TreeLayout } from './layoutTree'
+import {
+  LEVEL_HEIGHT,
+  type BookNode as BookNodeType,
+  type BranchEdge as BranchEdgeType,
+  type TreeLayout,
+} from './layoutTree'
 
 /** Positions are the bottom centre of each book, so the tree "stands" on each level. */
 const NODE_ORIGIN: NodeOrigin = [0.5, 1]
@@ -29,13 +35,15 @@ const PAN_MARGIN = 800
 
 type TreeViewProps = {
   layout: TreeLayout
+  onSelectBook: (book: Book) => void
 }
 
-export function TreeView({ layout }: TreeViewProps) {
+export function TreeView({ layout, onSelectBook }: TreeViewProps) {
   const panLimits = useMemo(() => panExtent(layout.nodes), [layout.nodes])
 
   return (
-    <ReactFlow
+    <ReactFlow<BookNodeType, BranchEdgeType>
+      onNodeClick={(_, node) => onSelectBook(node.data.book)}
       nodes={layout.nodes}
       edges={layout.edges}
       nodeTypes={NODE_TYPES}
