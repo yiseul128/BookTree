@@ -6,9 +6,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // Forward API calls to the Spring Boot backend during development.
+    // Forward API calls and backend-served images to Spring Boot during development.
     proxy: {
       '/api': 'http://localhost:8080',
+      '/sample-covers': 'http://localhost:8080',
     },
   },
 })
