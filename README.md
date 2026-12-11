@@ -26,6 +26,18 @@ The backend starts on http://localhost:8080. Check that it's up:
 curl http://localhost:8080/actuator/health
 ```
 
+### Frontend dev server
+
+For instant reloads while working on the React app, run the Vite dev server alongside the backend:
+
+```powershell
+cd frontend
+npm install     # first time only
+npm run dev
+```
+
+Open http://localhost:5173. The dev server forwards `/api` requests to the backend on port 8080.
+
 ## Run the tests
 
 ```powershell
