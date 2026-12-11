@@ -57,3 +57,64 @@ h1 {
 .tree-message--error {
   color: #a3412f;
 }
+
+/* Book on the tree */
+.book-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 110px;
+  cursor: pointer;
+}
+
+.book-node__cover {
+  display: block;
+  width: 90px;
+  height: 135px;
+  object-fit: cover;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgb(47 42 36 / 25%);
+  transition: transform 120ms ease;
+}
+
+.book-node:hover .book-node__cover {
+  transform: translateY(-3px);
+}
+
+.book-node__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.book-node--no-cover .book-node__title {
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+}
+
+.book-node--no-cover:hover .book-node__title {
+  border-color: var(--color-accent);
+}
+
+.book-node__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Curved branch between books */
+/* Extra class keeps this above React Flow's own edge styles, which load later. */
+.react-flow__edge-path.branch-edge {
+  stroke: var(--color-branch);
+  stroke-linecap: round;
+}

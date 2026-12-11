@@ -1,5 +1,5 @@
 import { stratify, tree } from 'd3-hierarchy'
-import { Position, type Edge, type Node } from '@xyflow/react'
+import type { Edge, Node } from '@xyflow/react'
 import type { Book } from '../api/books'
 
 /** Horizontal distance between neighbouring books. */
@@ -7,9 +7,10 @@ export const HORIZONTAL_SPACING = 150
 /** Vertical distance between tree levels. */
 export const LEVEL_HEIGHT = 230
 
-export type BookNodeData = { book: Book; label: string }
-export type BookNode = Node<BookNodeData>
-export type TreeLayout = { nodes: BookNode[]; edges: Edge[] }
+export type BookNode = Node<{ book: Book }, 'book'>
+/** depth: how far the branch's lower end is from the root (0 = leaves the root). */
+export type BranchEdge = Edge<{ depth: number }, 'branch'>
+export type TreeLayout = { nodes: BookNode[]; edges: BranchEdge[] }
 
 /**
  * Turns the flat list of books (linked by parentId) into positioned React Flow nodes and edges.
@@ -35,17 +36,17 @@ export function layoutTree(books: Book[]): TreeLayout {
 
   const nodes: BookNode[] = root.descendants().map((d) => ({
     id: d.data.id,
+    type: 'book',
     position: { x: d.x ?? 0, y: -(d.y ?? 0) },
-    data: { book: d.data, label: d.data.title },
-    // Branches leave a book from its top and enter the next book at its bottom.
-    sourcePosition: Position.Top,
-    targetPosition: Position.Bottom,
+    data: { book: d.data },
   }))
 
-  const edges: Edge[] = root.links().map((link) => ({
+  const edges: BranchEdge[] = root.links().map((link) => ({
     id: `${link.source.data.id}->${link.target.data.id}`,
+    type: 'branch',
     source: link.source.data.id,
     target: link.target.data.id,
+    data: { depth: link.source.depth },
   }))
 
   return { nodes, edges }
