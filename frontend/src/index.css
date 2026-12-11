@@ -28,11 +28,32 @@ body,
 }
 
 .app {
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  padding: 1rem;
+}
+
+.app-header {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
 }
 
 h1 {
   margin: 0;
   font-size: 1.5rem;
+}
+
+.tree-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.tree-message {
+  margin: 2rem;
+  color: var(--color-muted);
+}
+
+.tree-message--error {
+  color: #a3412f;
 }
