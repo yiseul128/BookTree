@@ -38,6 +38,21 @@ npm run dev
 
 Open http://localhost:5173. The dev server forwards `/api` requests to the backend on port 8080.
 
+## Build the app as one jar
+
+```powershell
+.\mvnw.cmd package
+java -jar target\booktree-0.0.1-SNAPSHOT.jar
+```
+
+The build installs its own copy of Node.js into `frontend/node/` (first run only), builds the React app, and bundles it into the jar. The jar serves the React app at http://localhost:8080 and the API under `/api`.
+
+For a faster backend-only build, skip the frontend:
+
+```powershell
+.\mvnw.cmd package "-Dskip.npm" "-Dskip.installnodenpm"
+```
+
 ## Run the tests
 
 ```powershell
