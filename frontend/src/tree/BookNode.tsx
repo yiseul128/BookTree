@@ -18,6 +18,7 @@ function BookNodeComponent({ data }: NodeProps<BookNodeType>) {
         {book.title}
       </span>
       <Handle type="source" position={Position.Top} className="book-node__handle" isConnectable={false} />
+      {book.parentId === null && <div className="book-node__trunk" aria-hidden="true" />}
     </div>
   )
 }

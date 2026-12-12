@@ -20,15 +20,19 @@ The app runs with the `local` Spring profile by default.
 ./mvnw spring-boot:run          # macOS, Linux, Git Bash
 ```
 
-The backend starts on http://localhost:8080. Check that it's up:
+This builds the React app, then starts Spring Boot. Open **http://localhost:8080**: the whole app (React pages and the `/api` endpoints) is served there. Tests don't run with this command.
+
+Check that the backend is up:
 
 ```powershell
 curl http://localhost:8080/actuator/health
 ```
 
-### Frontend dev server
+`clean` and `install` aren't needed. Run `.\mvnw.cmd clean spring-boot:run` only if something seems stale, for example after deleting or renaming a Java class.
 
-For instant reloads while working on the React app, run the Vite dev server alongside the backend:
+### Seeing frontend changes
+
+The React app is built only when `spring-boot:run` starts. After changing React code, either restart `spring-boot:run`, or, for instant reloads, run the Vite dev server alongside it:
 
 ```powershell
 cd frontend
@@ -36,7 +40,17 @@ npm install     # first time only
 npm run dev
 ```
 
-Open http://localhost:5173. The dev server forwards `/api` requests to the backend on port 8080.
+Then open **http://localhost:5173** instead of 8080. The dev server forwards `/api` requests to the backend on port 8080. Port 5173 is only available while `npm run dev` is running.
+
+### Running the backend only
+
+For faster restarts while working on the backend, skip the React build:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dskip.npm" "-Dskip.installnodenpm"
+```
+
+The `/api` endpoints work as usual. The React pages on port 8080 show the last build, or nothing if the frontend has never been built (for example after `clean`). Use the Vite dev server on port 5173 to see the pages.
 
 ## Build the app as one jar
 

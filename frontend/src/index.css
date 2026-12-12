@@ -2,7 +2,8 @@
   --color-bg: #f7f5ef;
   --color-text: #2f2a24;
   --color-muted: #7a7065;
-  --color-branch: #8a6f52;
+  --color-branch: #455b43;
+  --color-trunk: #8a6f52;
   --color-accent: #4f7a5a;
   --color-card: #ffffff;
   --color-border: #e2dccf;
@@ -60,6 +61,7 @@ h1 {
 
 /* Book on the tree */
 .book-node {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -105,6 +107,19 @@ h1 {
 
 .book-node--no-cover:hover .book-node__title {
   border-color: var(--color-accent);
+}
+
+/* Short trunk under the root book, so the tree stands on something */
+.book-node__trunk {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  width: 8px;
+  height: 48px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: var(--color-trunk);
+  pointer-events: none;
 }
 
 .book-node__handle {
