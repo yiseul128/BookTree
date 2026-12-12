@@ -22,25 +22,35 @@ class SpaWebConfigTests {
 	@Autowired
 	private MockMvcTester mvc;
 
+	// Verifies a request for the site root is forwarded to the React index page.
 	@Test
 	void rootForwardsToIndex() {
 		// Spring Boot's welcome-page handling forwards "/" to index.html; MockMvc doesn't follow forwards.
 		assertThat(mvc.get().uri("/")).hasStatusOk().hasForwardedUrl("index.html");
 	}
 
+	// Verifies a React route that is not a real file falls back to index.html.
 	@Test
 	void frontendRouteServesIndex() {
 		assertThat(mvc.get().uri("/books/42")).hasStatusOk().bodyText().contains(TEST_INDEX_TITLE);
 	}
 
+	// Verifies an unknown API path returns 404 instead of falling back to index.html.
 	@Test
 	void unknownApiPathIsNotFound() {
 		assertThat(mvc.get().uri("/api/does-not-exist")).hasStatus(HttpStatus.NOT_FOUND);
 	}
 
+	// Verifies a missing file such as a script returns 404 instead of falling back to index.html.
 	@Test
 	void missingFileIsNotFound() {
 		assertThat(mvc.get().uri("/assets/missing.js")).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	// Verifies an existing static file, such as a sample cover, is served as-is.
+	@Test
+	void existingStaticFileIsServed() {
+		assertThat(mvc.get().uri("/sample-covers/hobbit.svg")).hasStatusOk();
 	}
 
 }

@@ -8,6 +8,7 @@ class InMemoryBookRepositoryTests {
 
 	private final InMemoryBookRepository repository = new InMemoryBookRepository();
 
+	// Verifies findAllByOwnerId filters out other owners' books and keeps the order they were saved in.
 	@Test
 	void returnsOnlyTheOwnersBooksInSaveOrder() {
 		repository.save(book("c", "me"));
