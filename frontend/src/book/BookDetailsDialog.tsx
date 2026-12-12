@@ -21,7 +21,7 @@ export function BookDetailsDialog({ book, onClose }: BookDetailsDialogProps) {
     }
   }, [])
 
-  // A click on the backdrop lands on the <dialog> element itself; clicks inside land on its content.
+  // A click on the backdrop lands on the dialog element itself; clicks inside land on its content.
   function handleClick(event: MouseEvent<HTMLDialogElement>) {
     if (event.target === dialogRef.current) {
       dialogRef.current.close()

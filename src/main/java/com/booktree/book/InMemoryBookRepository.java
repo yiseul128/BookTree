@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 /**
  * Keeps books in memory. Data is lost when the app stops; MongoDB will replace this later.
  *
- * <p>Books are returned in the order they were first saved, so the tree's layout is stable.
+ * Books are returned in the order they were first saved, so the tree's layout is stable.
  */
 @Repository
 public class InMemoryBookRepository implements BookRepository {

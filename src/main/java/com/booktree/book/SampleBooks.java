@@ -13,7 +13,7 @@ import com.booktree.user.PlaceholderCurrentUser;
  * Seeds a sample tree for the local placeholder user, so the tree can be viewed before adding
  * books is possible. Local profile only.
  *
- * <p>The tree has one root, a deep branch (six levels), a wide branch (four children of the root),
+ * The tree has one root, a deep branch (six levels), a wide branch (four children of the root),
  * books with and without covers, and a mix of ratings. Covers are simple placeholder SVGs in
  * {@code static/sample-covers/}.
  */

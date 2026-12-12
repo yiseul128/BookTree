@@ -12,7 +12,7 @@ import org.springframework.web.servlet.resource.PathResourceResolver;
 /**
  * Serves the React app bundled in {@code classpath:/static/}.
  *
- * <p>React handles page navigation in the browser, so a path such as {@code /books/42} is not a
+ * React handles page navigation in the browser, so a path such as {@code /books/42} is not a
  * file on the server. Any request that isn't an API call and doesn't look like a file gets
  * {@code index.html}, and React shows the right page from there.
  */
