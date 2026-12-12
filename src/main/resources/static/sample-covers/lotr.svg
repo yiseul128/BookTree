@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180">
+  <rect width="120" height="180" fill="#2d2a26"/>
+  <rect x="6" y="6" width="108" height="168" fill="none" stroke="#c9a24a" stroke-width="1.5"/>
+  <text text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#e6c977">
+    <tspan x="60" y="70">The Lord</tspan>
+    <tspan x="60" y="88">of the Rings</tspan>
+  </text>
+  <text x="60" y="152" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#c9a24a">J.R.R. Tolkien</text>
+</svg>

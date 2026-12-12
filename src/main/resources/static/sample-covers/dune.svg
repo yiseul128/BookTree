@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180">
+  <rect width="120" height="180" fill="#c98a3d"/>
+  <rect x="6" y="6" width="108" height="168" fill="none" stroke="#5a3415" stroke-width="1.5"/>
+  <text x="60" y="80" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#3d220d">Dune</text>
+  <text x="60" y="152" text-anchor="middle" font-family="Georgia, serif" font-size="9" fill="#5a3415">Frank Herbert</text>
+</svg>
