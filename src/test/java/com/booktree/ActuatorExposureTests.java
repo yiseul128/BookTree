@@ -7,7 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import com.booktree.book.BookRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -15,6 +18,10 @@ class ActuatorExposureTests {
 
 	@Autowired
 	private MockMvcTester mvc;
+
+	// Tests run without MongoDB, so the repository is a mock.
+	@MockitoBean
+	private BookRepository bookRepository;
 
 	// Verifies the health endpoint is public and reports the app as UP.
 	@Test

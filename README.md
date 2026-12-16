@@ -44,6 +44,16 @@ curl http://localhost:8080/actuator/health
 
 The response lists `mongo` with status `UP` when the database connection works.
 
+### Sample data
+
+To fill an empty tree with about 15 sample books, add this line to `.env` and restart:
+
+```
+booktree.sample-data.enabled=true
+```
+
+It only adds books when the local placeholder user has none, so it's safe to leave on. It works only with the `local` profile.
+
 `clean` and `install` aren't needed. Run `.\mvnw.cmd clean spring-boot:run` only if something seems stale, for example after deleting or renaming a Java class.
 
 ### Seeing frontend changes
@@ -86,5 +96,8 @@ For a faster backend-only build, skip the frontend:
 ## Run the tests
 
 ```powershell
-.\mvnw.cmd verify
+.\mvnw.cmd test      # unit tests only; no database or Docker needed
+.\mvnw.cmd verify    # unit tests, then integration tests (*IT)
 ```
+
+Integration tests start a temporary MongoDB with [Testcontainers](https://testcontainers.com/), so **Docker must be running** (for example, Docker Desktop). No test connects to Atlas.

@@ -7,7 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import com.booktree.book.BookRepository;
 
 /**
  * Uses the test copy of {@code static/index.html} in {@code src/test/resources}, so these tests
@@ -21,6 +24,10 @@ class SpaWebConfigTests {
 
 	@Autowired
 	private MockMvcTester mvc;
+
+	// Tests run without MongoDB, so the repository is a mock.
+	@MockitoBean
+	private BookRepository bookRepository;
 
 	// Verifies a request for the site root is forwarded to the React index page.
 	@Test
@@ -47,10 +54,10 @@ class SpaWebConfigTests {
 		assertThat(mvc.get().uri("/assets/missing.js")).hasStatus(HttpStatus.NOT_FOUND);
 	}
 
-	// Verifies an existing static file, such as a sample cover, is served as-is.
+	// Verifies an existing static file is served as-is when requested by its own path.
 	@Test
 	void existingStaticFileIsServed() {
-		assertThat(mvc.get().uri("/sample-covers/hobbit.svg")).hasStatusOk();
+		assertThat(mvc.get().uri("/index.html")).hasStatusOk().bodyText().contains(TEST_INDEX_TITLE);
 	}
 
 }

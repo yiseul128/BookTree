@@ -3,6 +3,8 @@ package com.booktree.book;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import org.bson.types.ObjectId;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -36,6 +38,16 @@ class BookTests {
 	void requiresAuthor(String author) {
 		assertThatIllegalArgumentException()
 				.isThrownBy(() -> new Book("id", "owner", "Title", author, null, null, null, null));
+	}
+
+	// Verifies newId returns valid ObjectIds that sort in creation order, which the tree's order relies on.
+	@Test
+	void newIdsAreObjectIdsInCreationOrder() {
+		String first = Book.newId();
+		String second = Book.newId();
+
+		assertThat(ObjectId.isValid(first)).isTrue();
+		assertThat(new ObjectId(second)).isGreaterThan(new ObjectId(first));
 	}
 
 	private static Book bookWithRating(double rating) {
