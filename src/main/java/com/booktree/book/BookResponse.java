@@ -3,6 +3,8 @@ package com.booktree.book;
 /**
  * A book as returned by the API. The owner is left out: the API only ever returns the current
  * user's books.
+ *
+ * @param coverUrl where the browser loads the cover image, or {@code null} if there is none
  */
 public record BookResponse(
 		String id,
@@ -14,7 +16,9 @@ public record BookResponse(
 		String parentId) {
 
 	static BookResponse from(Book book) {
-		return new BookResponse(book.id(), book.title(), book.author(), book.coverUrl(),
+		// Always null until covers are served from image storage (#18).
+		String coverUrl = null;
+		return new BookResponse(book.id(), book.title(), book.author(), coverUrl,
 				book.memo(), book.rating(), book.parentId());
 	}
 

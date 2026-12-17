@@ -45,6 +45,9 @@ node_modules/
 frontend/dist/
 frontend/node/
 
+# Local secrets (see .env.example)
+.env
+
 # OS
 .DS_Store
 Thumbs.db
