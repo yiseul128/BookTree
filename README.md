@@ -44,6 +44,17 @@ curl http://localhost:8080/actuator/health
 
 The response lists `mongo` with status `UP` when the database connection works.
 
+### API docs and Postman
+
+With the `local` profile, the API is documented at:
+
+- **Swagger UI:** http://localhost:8080/swagger-ui.html, where you can browse the endpoints and send requests
+- **OpenAPI spec:** http://localhost:8080/v3/api-docs (JSON)
+
+Both are generated from the controllers by springdoc, and are turned off in every other profile.
+
+For Postman, import [postman/BookTree.postman_collection.json](postman/BookTree.postman_collection.json). It has a sample request for each endpoint, with example responses and tests. The `baseUrl` collection variable defaults to `http://localhost:8080`.
+
 ### Sample data
 
 To fill an empty tree with about 15 sample books, add this line to `.env` and restart:

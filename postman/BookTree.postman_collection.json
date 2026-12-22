@@ -1,0 +1,160 @@
+{
+  "info": {
+    "name": "BookTree",
+    "description": "BookTree backend API. Run the app locally (`.\\mvnw.cmd spring-boot:run`), then send requests to `{{baseUrl}}`.\n\nThere is no sign-in yet: every request acts as the local placeholder user.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Books",
+      "item": [
+        {
+          "name": "List my books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books"]
+            },
+            "description": "All books in the current user's tree, oldest first. Each book links to its parent by `parentId`; the root has `parentId: null`. An empty tree returns `[]`.\n\n`coverUrl` is always null until cover images are added (#18)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const books = pm.response.json();",
+                  "",
+                  "pm.test('Body is an array of books', () => {",
+                  "    pm.expect(books).to.be.an('array');",
+                  "    books.forEach(book => pm.expect(book).to.include.keys('id', 'title', 'author', 'coverUrl', 'memo', 'rating', 'parentId'));",
+                  "});",
+                  "",
+                  "pm.test('At most one root book', () => {",
+                  "    pm.expect(books.filter(book => book.parentId === null).length).to.be.at.most(1);",
+                  "});",
+                  "",
+                  "pm.test('Every parentId points to a book in the list', () => {",
+                  "    const ids = new Set(books.map(book => book.id));",
+                  "    books.filter(book => book.parentId !== null).forEach(book => pm.expect(ids.has(book.parentId)).to.be.true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Tree with a root and one child",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/books",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "books"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"6b221fc4a11729f05960cd55\",\n    \"title\": \"The Hobbit\",\n    \"author\": \"J.R.R. Tolkien\",\n    \"coverUrl\": null,\n    \"memo\": \"Where it all started.\",\n    \"rating\": 5.0,\n    \"parentId\": null\n  },\n  {\n    \"id\": \"6b221fc4a11729f05960cd56\",\n    \"title\": \"The Lord of the Rings\",\n    \"author\": \"J.R.R. Tolkien\",\n    \"coverUrl\": null,\n    \"memo\": \"The same world, but far bigger and sadder.\",\n    \"rating\": 5.0,\n    \"parentId\": \"6b221fc4a11729f05960cd55\"\n  }\n]"
+            },
+            {
+              "name": "Empty tree",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/books",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "books"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Operations",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "health"]
+            },
+            "description": "Overall status plus each component's status, including `mongo`. The only public actuator endpoint."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('App and MongoDB are UP', () => {",
+                  "    const health = pm.response.json();",
+                  "    pm.expect(health.status).to.eql('UP');",
+                  "    pm.expect(health.components.mongo.status).to.eql('UP');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "OpenAPI spec",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["v3", "api-docs"]
+            },
+            "description": "The generated OpenAPI 3 description of `/api/**`. Local profile only. The browsable version is at `{{baseUrl}}/swagger-ui.html`."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
