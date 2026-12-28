@@ -59,6 +59,7 @@ function App() {
         <BookDetailsDialog
           key={selectedBook.id}
           book={selectedBook}
+          books={books}
           onChanged={reloadTree}
           onClose={() => setSelectedBookId(null)}
         />

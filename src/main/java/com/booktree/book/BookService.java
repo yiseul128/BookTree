@@ -1,11 +1,17 @@
 package com.booktree.book;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.booktree.error.ConflictException;
+import com.booktree.error.InvalidRequestException;
 import com.booktree.error.NotFoundException;
 import com.booktree.user.CurrentUser;
 
@@ -42,8 +48,74 @@ public class BookService {
 	 *
 	 * @throws NotFoundException if it isn't one of the user's books
 	 */
+	@Transactional // so that saving can't bring back a book deleted at the same moment
 	public Book updateBook(String id, BookDetails details) {
 		return repository.save(findMyBook(id).withDetails(details));
+	}
+
+	/**
+	 * Deletes one of the current user's books and keeps the books below it: one child, the
+	 * successor, takes its place, and the other children move under the successor.
+	 *
+	 * @param successorId the child to use; may be {@code null} if the book has at most one child
+	 * @throws NotFoundException if it isn't one of the user's books
+	 * @throws InvalidRequestException if the successor isn't a child of the book, or is missing when
+	 * there are several children to choose from
+	 */
+	@Transactional
+	public void deleteBookKeepingBranch(String id, String successorId) {
+		Book book = findMyBook(id);
+		List<Book> children = repository.findAllByOwnerIdAndParentId(book.ownerId(), book.id());
+		Optional<Book> successor = chooseSuccessor(children, successorId);
+
+		// Deleted first: if it is the root, the successor can't become the root while it exists.
+		repository.deleteAllByOwnerIdAndIdIn(book.ownerId(), List.of(book.id()));
+		successor.ifPresent(chosen -> {
+			repository.save(chosen.withParent(book.parentId()));
+			children.stream()
+					.filter(child -> !child.equals(chosen))
+					.forEach(sibling -> repository.save(sibling.withParent(chosen.id())));
+		});
+	}
+
+	/**
+	 * Deletes one of the current user's books and every book below it.
+	 *
+	 * @throws NotFoundException if it isn't one of the user's books
+	 */
+	@Transactional
+	public void deleteBranch(String id) {
+		Book book = findMyBook(id);
+		List<Book> allBooks = repository.findAllByOwnerId(book.ownerId());
+		repository.deleteAllByOwnerIdAndIdIn(book.ownerId(), idsInBranch(book, allBooks));
+	}
+
+	private static Optional<Book> chooseSuccessor(List<Book> children, String successorId) {
+		if (successorId != null) {
+			return Optional.of(children.stream()
+					.filter(child -> child.id().equalsIgnoreCase(successorId))
+					.findFirst()
+					.orElseThrow(() -> new InvalidRequestException(
+							"The book chosen to take its place isn't directly above the deleted book.")));
+		}
+		if (children.size() > 1) {
+			throw new InvalidRequestException("Choose which book takes the deleted book's place.");
+		}
+		return children.stream().findFirst();
+	}
+
+	/** The IDs of the given book and all its descendants. */
+	private static List<String> idsInBranch(Book top, List<Book> allBooks) {
+		Map<String, List<Book>> childrenByParentId = allBooks.stream()
+				.filter(book -> !book.isRoot())
+				.collect(Collectors.groupingBy(Book::parentId));
+
+		List<String> ids = new ArrayList<>(List.of(top.id()));
+		// The list grows while it is walked, until no book in it has children left to add.
+		for (int i = 0; i < ids.size(); i++) {
+			childrenByParentId.getOrDefault(ids.get(i), List.of()).forEach(child -> ids.add(child.id()));
+		}
+		return ids;
 	}
 
 	private Book addRoot(BookDetails details) {

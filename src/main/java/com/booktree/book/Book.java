@@ -69,6 +69,11 @@ public record Book(
 				details.memo(), details.rating(), parentId);
 	}
 
+	/** This book under another parent, or as the root if the parent is {@code null}. */
+	Book withParent(String newParentId) {
+		return new Book(id, ownerId, title, author, imageKey, memo, rating, newParentId);
+	}
+
 	static boolean isValidRating(double rating) {
 		return rating >= MIN_RATING && rating <= MAX_RATING && rating * 2 == Math.rint(rating * 2);
 	}

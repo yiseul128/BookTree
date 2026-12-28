@@ -25,6 +25,21 @@ export function updateBook(id: string, details: BookDetails): Promise<Book> {
   return apiFetch(`/api/books/${id}`, { method: 'PUT', body: details })
 }
 
+/**
+ * Deletes a book but keeps the ones below it: the successor, one of its children, takes its place.
+ * successorId may be null if the book has no children.
+ */
+export function deleteBookKeepingBranch(id: string, successorId: string | null): Promise<void> {
+  const params = new URLSearchParams({ mode: 'KEEP_BRANCH' })
+  if (successorId) params.set('successorId', successorId)
+  return apiFetch(`/api/books/${id}?${params}`, { method: 'DELETE' })
+}
+
+/** Deletes a book and every book below it. */
+export function deleteBranch(id: string): Promise<void> {
+  return apiFetch(`/api/books/${id}?mode=DELETE_BRANCH`, { method: 'DELETE' })
+}
+
 export function fetchBooks(signal?: AbortSignal): Promise<Book[]> {
   return apiFetch('/api/books', { signal })
 }

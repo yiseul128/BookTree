@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Controls,
   ReactFlow,
@@ -7,6 +7,7 @@ import {
   type FitViewOptions,
   type NodeOrigin,
   type NodeTypes,
+  type ReactFlowInstance,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { Book } from '../api/books'
@@ -30,6 +31,8 @@ const MIN_ZOOM = 0.2
 const MAX_ZOOM = 2
 const FIT_VIEW_OPTIONS: FitViewOptions = { padding: 0.15, maxZoom: 1.2 }
 
+const REFIT_DURATION_MS = 300
+
 /** How far past the tree's edges the user can pan, in tree coordinates. */
 const PAN_MARGIN = 800
 
@@ -40,9 +43,18 @@ type TreeViewProps = {
 
 export function TreeView({ layout, onSelectBook }: TreeViewProps) {
   const panLimits = useMemo(() => panExtent(layout.nodes), [layout.nodes])
+  const [flow, setFlow] = useState<ReactFlowInstance<BookNodeType, BranchEdgeType> | null>(null)
+
+  // Show the whole tree again when books are added or deleted, so a new book is never off-screen.
+  // Editing a book keeps the same IDs, so the user's pan and zoom stay as they are.
+  const bookIds = layout.nodes.map((node) => node.id).join()
+  useEffect(() => {
+    void flow?.fitView({ ...FIT_VIEW_OPTIONS, duration: REFIT_DURATION_MS })
+  }, [flow, bookIds])
 
   return (
     <ReactFlow<BookNodeType, BranchEdgeType>
+      onInit={setFlow}
       onNodeClick={(_, node) => onSelectBook(node.data.book)}
       nodes={layout.nodes}
       edges={layout.edges}

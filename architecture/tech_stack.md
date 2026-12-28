@@ -79,11 +79,14 @@ One document per book, linked to its parent by ID. Each user has exactly one tre
 ### Tree operations
 
 **Delete book D, promoting child C** (D's parent is P, or none if D is the root):
-1. Move D's other children under C: `updateMany({ parentId: D, _id: { $ne: C } }, { parentId: C })`.
-2. Move C up to P: `updateOne({ _id: C }, { parentId: P })`.
-3. Delete D, then its image.
+1. Delete D.
+2. Move C up to P.
+3. Move D's other children under C.
+4. After the transaction, delete D's image.
 
-With no children, D is simply deleted. With one child, that child is C automatically. The work is proportional to D's number of children, not the tree's size. The steps run in a **transaction**, which Atlas supports. Integration tests use a Testcontainers MongoDB, which runs as a single-node replica set, so transactions work there too. The order above also keeps the tree valid if a step fails partway.
+D is deleted first because of the one-root index: if D is the root, C can't become the root while D still exists. MongoDB checks unique indexes on every write, even inside a transaction.
+
+With no children, D is simply deleted. With one child, that child is C automatically. The work is proportional to D's number of children, not the tree's size. Steps 1 to 3 run in a **transaction**, which Atlas supports, so if one fails none of them take effect. Integration tests use a Testcontainers MongoDB, which runs as a single-node replica set, so transactions work there too.
 
 **Delete book D with its whole branch:**
 1. Load the owner's books (the same single query used to show the tree) and collect D plus every descendant by following `parentId` links.

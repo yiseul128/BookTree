@@ -1,20 +1,23 @@
 import { useState } from 'react'
 import { addBook, updateBook, type Book, type BookDetails } from '../api/books'
 import { BookForm } from './BookForm'
+import { DeleteBookForm } from './DeleteBookForm'
 import { Dialog } from './Dialog'
 import { StarRating } from './StarRating'
 
-type Mode = 'view' | 'edit' | 'add-branch'
+type Mode = 'view' | 'edit' | 'add-branch' | 'delete'
 
 type BookDetailsDialogProps = {
   book: Book
+  /** All books in the tree, including this one. */
+  books: Book[]
   /** Reloads the tree after a change. */
   onChanged: () => Promise<void>
   onClose: () => void
 }
 
-/** Pop-up with a book's details, where the user can also edit the book or add a branch to it. */
-export function BookDetailsDialog({ book, onChanged, onClose }: BookDetailsDialogProps) {
+/** Pop-up with a book's details, where the user can also edit or delete it, or add a branch to it. */
+export function BookDetailsDialog({ book, books, onChanged, onClose }: BookDetailsDialogProps) {
   const [mode, setMode] = useState<Mode>('view')
   const showDetails = () => setMode('view')
 
@@ -26,6 +29,11 @@ export function BookDetailsDialog({ book, onChanged, onClose }: BookDetailsDialo
 
   async function saveBranch(details: BookDetails) {
     await addBook(details, book.id)
+    await onChanged()
+    onClose()
+  }
+
+  async function finishDelete() {
     await onChanged()
     onClose()
   }
@@ -44,6 +52,9 @@ export function BookDetailsDialog({ book, onChanged, onClose }: BookDetailsDialo
         {mode === 'add-branch' && (
           <BookForm submitLabel="Add book" onSubmit={saveBranch} onCancel={showDetails} />
         )}
+        {mode === 'delete' && (
+          <DeleteBookForm book={book} books={books} onDeleted={finishDelete} onCancel={showDetails} />
+        )}
       </div>
     </Dialog>
   )
@@ -57,6 +68,8 @@ function heading(mode: Mode, book: Book): string {
       return 'Edit book'
     case 'add-branch':
       return `Add a branch to “${book.title}”`
+    case 'delete':
+      return `Delete “${book.title}”?`
   }
 }
 
@@ -73,6 +86,9 @@ function DetailsView({ book, onChangeMode }: DetailsViewProps) {
       {book.rating !== null && <StarRating rating={book.rating} />}
       {book.memo && <p className="book-dialog__memo">{book.memo}</p>}
       <div className="dialog-actions">
+        <button type="button" className="button" onClick={() => onChangeMode('delete')}>
+          Delete
+        </button>
         <button type="button" className="button" onClick={() => onChangeMode('edit')}>
           Edit
         </button>

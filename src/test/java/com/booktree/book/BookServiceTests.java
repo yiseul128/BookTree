@@ -14,12 +14,16 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 
 import com.booktree.error.ConflictException;
+import com.booktree.error.InvalidRequestException;
 import com.booktree.error.NotFoundException;
 import com.booktree.user.CurrentUser;
 
@@ -110,6 +114,84 @@ class BookServiceTests {
 
 		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.updateBook("other", DUNE));
 		verify(repository, never()).save(any());
+	}
+
+	// Verifies deleting a childless book removes just that book and moves nothing.
+	@Test
+	void deleteBookKeepingBranch_deletesBook_whenItHasNoChildren() {
+		givenBookWithChildren(book("b1", "parent"));
+
+		service.deleteBookKeepingBranch("b1", null);
+
+		verify(repository).deleteAllByOwnerIdAndIdIn(ME, List.of("b1"));
+		verify(repository, never()).save(any());
+	}
+
+	// Verifies an only child takes the deleted book's place without being named as the successor.
+	@Test
+	void deleteBookKeepingBranch_promotesOnlyChild() {
+		givenBookWithChildren(book("b1", "parent"), book("c1", "b1"));
+
+		service.deleteBookKeepingBranch("b1", null);
+
+		verify(repository).deleteAllByOwnerIdAndIdIn(ME, List.of("b1"));
+		verify(repository).save(book("c1", "parent"));
+	}
+
+	// Verifies the chosen child becomes the root when the root is deleted, and its siblings move under it.
+	@Test
+	void deleteBookKeepingBranch_movesSiblingsUnderChosenChild() {
+		givenBookWithChildren(book("root", null), book("c1", "root"), book("c2", "root"), book("c3", "root"));
+
+		service.deleteBookKeepingBranch("root", "c2");
+
+		verify(repository).deleteAllByOwnerIdAndIdIn(ME, List.of("root"));
+		verify(repository).save(book("c2", null));
+		verify(repository).save(book("c1", "c2"));
+		verify(repository).save(book("c3", "c2"));
+	}
+
+	// Verifies nothing changes when the successor is not a child, or is missing with several children.
+	@ParameterizedTest
+	@NullSource
+	@ValueSource(strings = { "b1", "parent", "unrelated" })
+	void deleteBookKeepingBranch_rejectsInvalidSuccessor(String successorId) {
+		givenBookWithChildren(book("b1", "parent"), book("c1", "b1"), book("c2", "b1"));
+
+		assertThatExceptionOfType(InvalidRequestException.class)
+				.isThrownBy(() -> service.deleteBookKeepingBranch("b1", successorId));
+		verify(repository, never()).deleteAllByOwnerIdAndIdIn(any(), any());
+		verify(repository, never()).save(any());
+	}
+
+	// Verifies deleteBranch deletes the book and every level below it, but not its parent or siblings.
+	@Test
+	void deleteBranch_deletesBookAndAllDescendants() {
+		Book top = book("top", "root");
+		given(repository.findByIdAndOwnerId("top", ME)).willReturn(Optional.of(top));
+		given(repository.findAllByOwnerId(ME)).willReturn(List.of(
+				book("root", null), top, book("sibling", "root"), book("child", "top"),
+				book("grandchild", "child"), book("nephew", "sibling")));
+
+		service.deleteBranch("top");
+
+		verify(repository).deleteAllByOwnerIdAndIdIn(ME, List.of("top", "child", "grandchild"));
+	}
+
+	// Verifies both ways of deleting report not found, and delete nothing, for a book that isn't the user's.
+	@Test
+	void delete_throwsNotFound_whenBookIsNotMine() {
+		given(repository.findByIdAndOwnerId("other", ME)).willReturn(Optional.empty());
+
+		assertThatExceptionOfType(NotFoundException.class)
+				.isThrownBy(() -> service.deleteBookKeepingBranch("other", null));
+		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.deleteBranch("other"));
+		verify(repository, never()).deleteAllByOwnerIdAndIdIn(any(), any());
+	}
+
+	private void givenBookWithChildren(Book book, Book... children) {
+		given(repository.findByIdAndOwnerId(book.id(), ME)).willReturn(Optional.of(book));
+		given(repository.findAllByOwnerIdAndParentId(ME, book.id())).willReturn(List.of(children));
 	}
 
 	private static Book book(String id, String parentId) {

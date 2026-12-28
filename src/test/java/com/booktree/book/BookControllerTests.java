@@ -2,7 +2,10 @@ package com.booktree.book;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.util.List;
 
@@ -18,6 +21,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.booktree.error.ConflictException;
+import com.booktree.error.InvalidRequestException;
 import com.booktree.error.NotFoundException;
 
 @WebMvcTest(BookController.class)
@@ -124,6 +128,40 @@ class BookControllerTests {
 		assertThat(put("gone", """
 				{"title": "Dune", "author": "Frank Herbert", "rating": 4.5}"""))
 				.hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	// Verifies DELETE without a mode keeps the branch, so leaving it out never deletes other books.
+	@Test
+	void delete_keepsBranchByDefault() {
+		assertThat(mvc.delete().uri("/api/books/b1?successorId=c1")).hasStatus(HttpStatus.NO_CONTENT);
+
+		verify(service).deleteBookKeepingBranch("b1", "c1");
+		verifyNoMoreInteractions(service);
+	}
+
+	// Verifies DELETE with mode DELETE_BRANCH deletes the whole branch.
+	@Test
+	void delete_deletesBranch_whenAsked() {
+		assertThat(mvc.delete().uri("/api/books/b1?mode=DELETE_BRANCH")).hasStatus(HttpStatus.NO_CONTENT);
+
+		verify(service).deleteBranch("b1");
+		verifyNoMoreInteractions(service);
+	}
+
+	// Verifies DELETE returns 400 for an unknown mode and deletes nothing.
+	@Test
+	void delete_returns400_whenModeIsUnknown() {
+		assertThat(mvc.delete().uri("/api/books/b1?mode=EVERYTHING")).hasStatus(HttpStatus.BAD_REQUEST);
+		verifyNoInteractions(service);
+	}
+
+	// Verifies DELETE returns 400 when the service refuses the successor.
+	@Test
+	void delete_returns400_whenSuccessorIsNotAChild() {
+		willThrow(new InvalidRequestException("not a child")).given(service).deleteBookKeepingBranch("b1", "x");
+
+		assertThat(mvc.delete().uri("/api/books/b1?successorId=x")).hasStatus(HttpStatus.BAD_REQUEST)
+				.bodyJson().extractingPath("$.detail").isEqualTo("not a child");
 	}
 
 	private MvcTestResult post(String body) {
