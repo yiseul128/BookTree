@@ -63,6 +63,12 @@ public record Book(
 		return parentId == null;
 	}
 
+	/** This book with the given details; its ID, owner, cover and place in the tree stay the same. */
+	Book withDetails(BookDetails details) {
+		return new Book(id, ownerId, details.title(), details.author(), imageKey,
+				details.memo(), details.rating(), parentId);
+	}
+
 	static boolean isValidRating(double rating) {
 		return rating >= MIN_RATING && rating <= MAX_RATING && rating * 2 == Math.rint(rating * 2);
 	}

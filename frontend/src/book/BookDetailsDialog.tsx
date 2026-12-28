@@ -1,61 +1,85 @@
-import { useEffect, useRef, type MouseEvent } from 'react'
-import type { Book } from '../api/books'
+import { useState } from 'react'
+import { addBook, updateBook, type Book, type BookDetails } from '../api/books'
+import { BookForm } from './BookForm'
+import { Dialog } from './Dialog'
 import { StarRating } from './StarRating'
+
+type Mode = 'view' | 'edit' | 'add-branch'
 
 type BookDetailsDialogProps = {
   book: Book
+  /** Reloads the tree after a change. */
+  onChanged: () => Promise<void>
   onClose: () => void
 }
 
-/**
- * Read-only pop-up with a book's details. Closes with the close button, the Esc key, or a click
- * outside the pop-up. Sections the book doesn't have (cover, rating, memo) are left out.
- */
-export function BookDetailsDialog({ book, onClose }: BookDetailsDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
+/** Pop-up with a book's details, where the user can also edit the book or add a branch to it. */
+export function BookDetailsDialog({ book, onChanged, onClose }: BookDetailsDialogProps) {
+  const [mode, setMode] = useState<Mode>('view')
+  const showDetails = () => setMode('view')
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (dialog && !dialog.open) {
-      dialog.showModal()
-    }
-  }, [])
+  async function saveEdit(details: BookDetails) {
+    await updateBook(book.id, details)
+    await onChanged()
+    showDetails()
+  }
 
-  // A click on the backdrop lands on the dialog element itself; clicks inside land on its content.
-  function handleClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) {
-      dialogRef.current.close()
-    }
+  async function saveBranch(details: BookDetails) {
+    await addBook(details, book.id)
+    await onChanged()
+    onClose()
   }
 
   return (
-    // The browser closes the dialog on Esc and fires "close"; the same event covers the other ways to close.
-    <dialog
-      ref={dialogRef}
-      className="book-dialog"
-      aria-labelledby="book-dialog-title"
-      onClose={onClose}
-      onClick={handleClick}
-    >
-      <div className="book-dialog__content">
-        {book.coverUrl && <img className="book-dialog__cover" src={book.coverUrl} alt="" />}
-        <div className="book-dialog__details">
-          <h2 id="book-dialog-title" className="book-dialog__title">
-            {book.title}
-          </h2>
-          <p className="book-dialog__author">{book.author}</p>
-          {book.rating !== null && <StarRating rating={book.rating} />}
-          {book.memo && <p className="book-dialog__memo">{book.memo}</p>}
-        </div>
-        <button
-          type="button"
-          className="book-dialog__close"
-          aria-label="Close"
-          onClick={() => dialogRef.current?.close()}
-        >
-          ×
+    <Dialog labelledBy="book-dialog-title" closeOnBackdropClick={mode === 'view'} onClose={onClose}>
+      {mode === 'view' && book.coverUrl && <img className="book-dialog__cover" src={book.coverUrl} alt="" />}
+      <div className="book-dialog__details">
+        <h2 id="book-dialog-title" className="book-dialog__title">
+          {heading(mode, book)}
+        </h2>
+        {mode === 'view' && <DetailsView book={book} onChangeMode={setMode} />}
+        {mode === 'edit' && (
+          <BookForm initial={book} submitLabel="Save" onSubmit={saveEdit} onCancel={showDetails} />
+        )}
+        {mode === 'add-branch' && (
+          <BookForm submitLabel="Add book" onSubmit={saveBranch} onCancel={showDetails} />
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
+function heading(mode: Mode, book: Book): string {
+  switch (mode) {
+    case 'view':
+      return book.title
+    case 'edit':
+      return 'Edit book'
+    case 'add-branch':
+      return `Add a branch to “${book.title}”`
+  }
+}
+
+type DetailsViewProps = {
+  book: Book
+  onChangeMode: (mode: Mode) => void
+}
+
+/** The book's details. The ones it doesn't have (rating, memo) are left out. */
+function DetailsView({ book, onChangeMode }: DetailsViewProps) {
+  return (
+    <>
+      <p className="book-dialog__author">{book.author}</p>
+      {book.rating !== null && <StarRating rating={book.rating} />}
+      {book.memo && <p className="book-dialog__memo">{book.memo}</p>}
+      <div className="dialog-actions">
+        <button type="button" className="button" onClick={() => onChangeMode('edit')}>
+          Edit
+        </button>
+        <button type="button" className="button button--primary" onClick={() => onChangeMode('add-branch')}>
+          Add branch
         </button>
       </div>
-    </dialog>
+    </>
   )
 }
