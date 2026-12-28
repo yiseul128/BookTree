@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.mongodb.MongoDatabaseFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -25,9 +26,12 @@ class SpaWebConfigTests {
 	@Autowired
 	private MockMvcTester mvc;
 
-	// Tests run without MongoDB, so the repository is a mock.
+	// Tests run without MongoDB, so the repository and the connection factory are mocks.
 	@MockitoBean
 	private BookRepository bookRepository;
+
+	@MockitoBean
+	private MongoDatabaseFactory mongoDatabaseFactory;
 
 	// Verifies a request for the site root is forwarded to the React index page.
 	@Test

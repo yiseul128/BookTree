@@ -5,6 +5,7 @@
   --color-branch: #455b43;
   --color-trunk: #8a6f52;
   --color-accent: #4f7a5a;
+  --color-danger: #a3412f;
   --color-card: #ffffff;
   --color-border: #e2dccf;
 
@@ -55,8 +56,9 @@ h1 {
   color: var(--color-muted);
 }
 
-.tree-message--error {
-  color: #a3412f;
+.tree-message--error,
+.form-error {
+  color: var(--color-danger);
 }
 
 /* Book on the tree */
@@ -162,6 +164,7 @@ h1 {
 .book-dialog__details {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 0.5rem;
   min-width: 0;
   padding-right: 1.5rem;
@@ -207,6 +210,117 @@ h1 {
 .book-dialog__close:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
+}
+
+/* Buttons */
+.button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--color-accent);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.button--primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+.button--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: #ffffff;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* Book form */
+.book-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.form-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-card);
+  color: inherit;
+  font: inherit;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field [aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.form-error {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* Delete confirmation */
+.delete-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.delete-options legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+
+.delete-options__detail {
+  margin: 0 0 0 1.5rem;
+  color: var(--color-muted);
+}
+
+.delete-warning {
+  margin: 0;
 }
 
 /* Star rating */

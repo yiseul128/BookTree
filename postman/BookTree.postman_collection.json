@@ -9,6 +9,16 @@
       "key": "baseUrl",
       "value": "http://localhost:8080",
       "type": "string"
+    },
+    {
+      "key": "parentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -105,6 +115,126 @@
               "body": "[]"
             }
           ]
+        },
+        {
+          "name": "Add a book",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Dune\",\n  \"author\": \"Frank Herbert\",\n  \"memo\": \"Ecology, religion and politics.\",\n  \"rating\": 4.5,\n  \"parentId\": \"{{parentId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books"]
+            },
+            "description": "Adds a book as a child of `parentId`. Set the `parentId` collection variable to an existing book's ID first. For the first book in an empty tree, send `\"parentId\": null`.\n\n`title` and `author` are required; `memo` and `rating` (0.5 to 5 in steps of 0.5) are optional.\n\nErrors: 400 for invalid fields, listed by name in `errors`; 404 if the parent doesn't exist; 409 if `parentId` is null and the tree already has a root.\n\nSaves the new book's ID in the `bookId` variable, which the edit and delete requests use."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('bookId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Edit a book",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Dune\",\n  \"author\": \"Frank Herbert\",\n  \"memo\": null,\n  \"rating\": 5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"]
+            },
+            "description": "Replaces the details of the book in the `bookId` variable. A `memo` or `rating` that is null or left out is cleared. The parent can't be changed here.\n\nErrors: 400 for invalid fields; 404 if the book doesn't exist."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Memo is cleared', () => pm.expect(pm.response.json().memo).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Delete a book, keeping its branch",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}?mode=KEEP_BRANCH",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"],
+              "query": [
+                { "key": "mode", "value": "KEEP_BRANCH" },
+                {
+                  "key": "successorId",
+                  "value": "",
+                  "description": "The child that takes the book's place. Needed only if the book has several children.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Deletes the book in the `bookId` variable. One child takes its place, and the other children move under that child. This is the default when `mode` is left out.\n\nErrors: 400 if `successorId` isn't a child of the book, or is missing when there are several children; 404 if the book doesn't exist."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Delete a book and its whole branch",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}?mode=DELETE_BRANCH",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"],
+              "query": [{ "key": "mode", "value": "DELETE_BRANCH" }]
+            },
+            "description": "Deletes the book in the `bookId` variable and every book below it. This can't be undone.\n\nErrors: 404 if the book doesn't exist."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "response": []
         }
       ]
     },
