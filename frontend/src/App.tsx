@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchBooks, type Book } from './api/books'
+import { errorMessage } from './api/client'
 import { BookDetailsDialog } from './book/BookDetailsDialog'
 import { layoutTree, type TreeLayout } from './tree/layoutTree'
 import { TreeView } from './tree/TreeView'
@@ -20,7 +21,7 @@ function App() {
       .then((books) => setState({ status: 'loaded', layout: layoutTree(books) }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        setState({ status: 'error', message: error instanceof Error ? error.message : String(error) })
+        setState({ status: 'error', message: errorMessage(error) })
       })
     return () => controller.abort()
   }, [])

@@ -1,3 +1,5 @@
+import { apiFetch } from './client'
+
 /** A book in the user's reading tree, as returned by the API. */
 export type Book = {
   id: string
@@ -11,10 +13,6 @@ export type Book = {
   parentId: string | null
 }
 
-export async function fetchBooks(signal?: AbortSignal): Promise<Book[]> {
-  const response = await fetch('/api/books', { signal })
-  if (!response.ok) {
-    throw new Error(`Couldn't load books (HTTP ${response.status})`)
-  }
-  return response.json()
+export function fetchBooks(signal?: AbortSignal): Promise<Book[]> {
+  return apiFetch('/api/books', { signal })
 }
