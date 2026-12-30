@@ -29,7 +29,8 @@ const EDGE_TYPES: EdgeTypes = { branch: BranchEdge }
 
 const MIN_ZOOM = 0.2
 const MAX_ZOOM = 2
-const FIT_VIEW_OPTIONS: FitViewOptions = { padding: 0.15, maxZoom: 1.2 }
+// A plain number would be pixels. This also leaves room for the trunk under the root.
+const FIT_VIEW_OPTIONS: FitViewOptions = { padding: '8%', maxZoom: 1.2 }
 
 const REFIT_DURATION_MS = 300
 
@@ -38,25 +39,33 @@ const PAN_MARGIN = 800
 
 type TreeViewProps = {
   layout: TreeLayout
+  /** Books shown faded that can't be selected. */
+  disabledIds: ReadonlySet<string>
   onSelectBook: (book: Book) => void
 }
 
-export function TreeView({ layout, onSelectBook }: TreeViewProps) {
+export function TreeView({ layout, disabledIds, onSelectBook }: TreeViewProps) {
   const panLimits = useMemo(() => panExtent(layout.nodes), [layout.nodes])
+  const nodes = useMemo(
+    () => layout.nodes.map((node) => (disabledIds.has(node.id) ? { ...node, className: 'book-disabled' } : node)),
+    [layout.nodes, disabledIds],
+  )
   const [flow, setFlow] = useState<ReactFlowInstance<BookNodeType, BranchEdgeType> | null>(null)
 
-  // Show the whole tree again when books are added or deleted, so a new book is never off-screen.
-  // Editing a book keeps the same IDs, so the user's pan and zoom stay as they are.
-  const bookIds = layout.nodes.map((node) => node.id).join()
+  // Show the whole tree again when books are added, moved or deleted, so none end up off-screen.
+  // Editing a book doesn't change the links, so the user's pan and zoom stay as they are.
+  const treeShape = layout.nodes.map(({ data: { book } }) => `${book.parentId}->${book.id}`).join()
   useEffect(() => {
     void flow?.fitView({ ...FIT_VIEW_OPTIONS, duration: REFIT_DURATION_MS })
-  }, [flow, bookIds])
+  }, [flow, treeShape])
 
   return (
     <ReactFlow<BookNodeType, BranchEdgeType>
       onInit={setFlow}
-      onNodeClick={(_, node) => onSelectBook(node.data.book)}
-      nodes={layout.nodes}
+      onNodeClick={(_, node) => {
+        if (!disabledIds.has(node.id)) onSelectBook(node.data.book)
+      }}
+      nodes={nodes}
       edges={layout.edges}
       nodeTypes={NODE_TYPES}
       edgeTypes={EDGE_TYPES}

@@ -13,11 +13,13 @@ type BookDetailsDialogProps = {
   books: Book[]
   /** Reloads the tree after a change. */
   onChanged: () => Promise<void>
+  /** Starts picking a new parent for the book on the tree. */
+  onMove: () => void
   onClose: () => void
 }
 
-/** Pop-up with a book's details, where the user can also edit or delete it, or add a branch to it. */
-export function BookDetailsDialog({ book, books, onChanged, onClose }: BookDetailsDialogProps) {
+/** Pop-up with a book's details, where the user can also edit, move or delete it, or add a branch to it. */
+export function BookDetailsDialog({ book, books, onChanged, onMove, onClose }: BookDetailsDialogProps) {
   const [mode, setMode] = useState<Mode>('view')
   const showDetails = () => setMode('view')
 
@@ -45,7 +47,7 @@ export function BookDetailsDialog({ book, books, onChanged, onClose }: BookDetai
         <h2 id="book-dialog-title" className="book-dialog__title">
           {heading(mode, book)}
         </h2>
-        {mode === 'view' && <DetailsView book={book} onChangeMode={setMode} />}
+        {mode === 'view' && <DetailsView book={book} onChangeMode={setMode} onMove={onMove} />}
         {mode === 'edit' && (
           <BookForm initial={book} submitLabel="Save" onSubmit={saveEdit} onCancel={showDetails} />
         )}
@@ -76,10 +78,13 @@ function heading(mode: Mode, book: Book): string {
 type DetailsViewProps = {
   book: Book
   onChangeMode: (mode: Mode) => void
+  onMove: () => void
 }
 
 /** The book's details. The ones it doesn't have (rating, memo) are left out. */
-function DetailsView({ book, onChangeMode }: DetailsViewProps) {
+function DetailsView({ book, onChangeMode, onMove }: DetailsViewProps) {
+  const isRoot = book.parentId === null
+
   return (
     <>
       <p className="book-dialog__author">{book.author}</p>
@@ -89,6 +94,12 @@ function DetailsView({ book, onChangeMode }: DetailsViewProps) {
         <button type="button" className="button" onClick={() => onChangeMode('delete')}>
           Delete
         </button>
+        {/* The root can't be moved. */}
+        {!isRoot && (
+          <button type="button" className="button" onClick={onMove}>
+            Move
+          </button>
+        )}
         <button type="button" className="button" onClick={() => onChangeMode('edit')}>
           Edit
         </button>

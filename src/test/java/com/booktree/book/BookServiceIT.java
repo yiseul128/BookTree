@@ -113,7 +113,35 @@ class BookServiceIT {
 		assertThat(service.findMyBooks()).containsExactly(root, other);
 	}
 
-	// Verifies another user can't branch off, edit or delete my book, and it stays unchanged.
+	// Verifies a moved book is stored under its new parent and the books below it still point to it.
+	@Test
+	void moveBook_movesWholeBranch() {
+		Book root = service.addBook(DETAILS, null);
+		Book moved = service.addBook(DETAILS, root.id());
+		Book child = service.addBook(DETAILS, moved.id());
+		Book newParent = service.addBook(DETAILS, root.id());
+
+		service.moveBook(moved.id(), newParent.id());
+
+		assertThat(service.findMyBooks())
+				.containsExactly(root, moved.withParent(newParent.id()), child, newParent);
+	}
+
+	// Verifies a book can't be moved under its own grandchild, and the tree stays unchanged.
+	@Test
+	void moveBook_throwsConflict_forOwnDescendant() {
+		Book root = service.addBook(DETAILS, null);
+		Book top = service.addBook(DETAILS, root.id());
+		Book child = service.addBook(DETAILS, top.id());
+		Book grandchild = service.addBook(DETAILS, child.id());
+
+		assertThatExceptionOfType(ConflictException.class)
+				.isThrownBy(() -> service.moveBook(top.id(), grandchild.id()));
+
+		assertThat(service.findMyBooks()).containsExactly(root, top, child, grandchild);
+	}
+
+	// Verifies another user can't branch off, edit, move or delete my book, and it stays unchanged.
 	@Test
 	void otherUsersCannotChangeMyBook() {
 		Book mine = service.addBook(DETAILS, null);
@@ -123,6 +151,8 @@ class BookServiceIT {
 				.isThrownBy(() -> service.addBook(DETAILS, mine.id()));
 		assertThatExceptionOfType(NotFoundException.class)
 				.isThrownBy(() -> service.updateBook(mine.id(), DETAILS));
+		assertThatExceptionOfType(NotFoundException.class)
+				.isThrownBy(() -> service.moveBook(mine.id(), mine.id()));
 		assertThatExceptionOfType(NotFoundException.class)
 				.isThrownBy(() -> service.deleteBookKeepingBranch(mine.id(), null));
 		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.deleteBranch(mine.id()));

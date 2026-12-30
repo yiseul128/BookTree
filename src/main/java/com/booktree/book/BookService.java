@@ -54,6 +54,26 @@ public class BookService {
 	}
 
 	/**
+	 * Moves one of the current user's books, with its whole branch, under another of their books.
+	 *
+	 * @throws NotFoundException if either book isn't one of the user's books
+	 * @throws ConflictException if the book is the root, or the new parent is in the book's own branch
+	 */
+	@Transactional
+	public Book moveBook(String id, String newParentId) {
+		Book book = findMyBook(id);
+		Book newParent = findMyBook(newParentId);
+		if (book.isRoot()) {
+			throw new ConflictException("The first book in the tree can't be moved.");
+		}
+		if (isInBranchOf(book, newParent)) {
+			throw new ConflictException("A book can't be moved under itself or a book in its own branch.");
+		}
+		// The books below still point to this one, so they move with it.
+		return repository.save(book.withParent(newParent.id()));
+	}
+
+	/**
 	 * Deletes one of the current user's books and keeps the books below it: one child, the
 	 * successor, takes its place, and the other children move under the successor.
 	 *
@@ -88,6 +108,18 @@ public class BookService {
 		Book book = findMyBook(id);
 		List<Book> allBooks = repository.findAllByOwnerId(book.ownerId());
 		repository.deleteAllByOwnerIdAndIdIn(book.ownerId(), idsInBranch(book, allBooks));
+	}
+
+	/** Walks up from {@code book} to the root, looking for {@code top} on the way. */
+	private boolean isInBranchOf(Book top, Book book) {
+		Book current = book;
+		while (!current.id().equals(top.id())) {
+			if (current.isRoot()) {
+				return false;
+			}
+			current = findMyBook(current.parentId());
+		}
+		return true;
 	}
 
 	private static Optional<Book> chooseSuccessor(List<Book> children, String successorId) {
