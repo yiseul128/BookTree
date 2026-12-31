@@ -130,6 +130,34 @@ class BookControllerTests {
 				.hasStatus(HttpStatus.NOT_FOUND);
 	}
 
+	// Verifies PUT on a book's parent passes both IDs to the service and returns the moved book.
+	@Test
+	void move_returnsMovedBook() {
+		given(service.moveBook("b1", "p2")).willReturn(
+				new Book("b1", "me", "Dune", "Frank Herbert", null, null, null, "p2"));
+
+		assertThat(put("b1/parent", "{\"parentId\": \"p2\"}")).hasStatusOk()
+				.bodyJson().extractingPath("$.parentId").isEqualTo("p2");
+	}
+
+	// Verifies a move without a new parent returns 400, so a book can't be turned into a second root.
+	@ParameterizedTest
+	@ValueSource(strings = { "{}", "{\"parentId\": null}", "{\"parentId\": \" \"}" })
+	void move_returns400_whenParentIsMissing(String body) {
+		assertThat(put("b1/parent", body)).hasStatus(HttpStatus.BAD_REQUEST)
+				.bodyJson().extractingPath("$.errors.parentId").isEqualTo("The new parent is required");
+		verifyNoInteractions(service);
+	}
+
+	// Verifies a move that breaks a tree rule returns 409 with the service's message.
+	@Test
+	void move_returns409_whenServiceRefuses() {
+		given(service.moveBook("b1", "child")).willThrow(new ConflictException("own branch"));
+
+		assertThat(put("b1/parent", "{\"parentId\": \"child\"}")).hasStatus(HttpStatus.CONFLICT)
+				.bodyJson().extractingPath("$.detail").isEqualTo("own branch");
+	}
+
 	// Verifies DELETE without a mode keeps the branch, so leaving it out never deletes other books.
 	@Test
 	void delete_keepsBranchByDefault() {
@@ -168,8 +196,8 @@ class BookControllerTests {
 		return mvc.post().uri("/api/books").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
 	}
 
-	private MvcTestResult put(String id, String body) {
-		return mvc.put().uri("/api/books/{id}", id).contentType(MediaType.APPLICATION_JSON).content(body)
+	private MvcTestResult put(String path, String body) {
+		return mvc.put().uri("/api/books/" + path).contentType(MediaType.APPLICATION_JSON).content(body)
 				.exchange();
 	}
 

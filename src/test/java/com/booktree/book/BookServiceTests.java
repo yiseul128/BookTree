@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -116,6 +117,45 @@ class BookServiceTests {
 		verify(repository, never()).save(any());
 	}
 
+	// Verifies moveBook changes only the moved book's parent, using the parent's stored ID.
+	@Test
+	void moveBook_savesBookUnderNewParent() {
+		givenBooks(book("root", null), book("a", "root"), book("b", "root"));
+		given(repository.findByIdAndOwnerId("B", ME)).willReturn(Optional.of(book("b", "root")));
+		given(repository.save(any())).will(returnsFirstArg());
+
+		assertThat(service.moveBook("a", "B")).isEqualTo(book("a", "b"));
+	}
+
+	// Verifies moveBook refuses to move the root and saves nothing.
+	@Test
+	void moveBook_throwsConflict_whenBookIsRoot() {
+		givenBooks(book("root", null), book("a", "root"));
+
+		assertThatExceptionOfType(ConflictException.class).isThrownBy(() -> service.moveBook("root", "a"));
+		verify(repository, never()).save(any());
+	}
+
+	// Verifies moveBook refuses the book itself, its child or its grandchild as the new parent.
+	@ParameterizedTest
+	@ValueSource(strings = { "a", "child", "grandchild" })
+	void moveBook_throwsConflict_whenNewParentIsInOwnBranch(String newParentId) {
+		givenBooks(book("a", "root"), book("child", "a"), book("grandchild", "child"));
+
+		assertThatExceptionOfType(ConflictException.class).isThrownBy(() -> service.moveBook("a", newParentId));
+		verify(repository, never()).save(any());
+	}
+
+	// Verifies moveBook reports not found, and saves nothing, when either book isn't one of the user's.
+	@Test
+	void moveBook_throwsNotFound_whenEitherBookIsNotMine() {
+		givenBooks(book("a", "root"));
+
+		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.moveBook("a", "other"));
+		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.moveBook("other", "a"));
+		verify(repository, never()).save(any());
+	}
+
 	// Verifies deleting a childless book removes just that book and moves nothing.
 	@Test
 	void deleteBookKeepingBranch_deletesBook_whenItHasNoChildren() {
@@ -187,6 +227,13 @@ class BookServiceTests {
 				.isThrownBy(() -> service.deleteBookKeepingBranch("other", null));
 		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.deleteBranch("other"));
 		verify(repository, never()).deleteAllByOwnerIdAndIdIn(any(), any());
+	}
+
+	/** Any other ID is not found. Lenient, because a move may be refused before every book is read. */
+	private void givenBooks(Book... books) {
+		for (Book book : books) {
+			lenient().when(repository.findByIdAndOwnerId(book.id(), ME)).thenReturn(Optional.of(book));
+		}
 	}
 
 	private void givenBookWithChildren(Book book, Book... children) {

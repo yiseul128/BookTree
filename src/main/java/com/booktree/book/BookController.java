@@ -45,6 +45,12 @@ public class BookController {
 		return BookResponse.from(service.updateBook(id, details));
 	}
 
+	/** Moves a book, with all the books below it, under another book. */
+	@PutMapping("/{id}/parent")
+	public BookResponse move(@PathVariable String id, @Valid @RequestBody MoveBookRequest request) {
+		return BookResponse.from(service.moveBook(id, request.parentId()));
+	}
+
 	/**
 	 * Deletes a book. By default the books below it are kept; {@code successorId} is the child that
 	 * takes its place, and is needed only when there are several children.

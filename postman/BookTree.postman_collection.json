@@ -181,6 +181,39 @@
           "response": []
         },
         {
+          "name": "Move a book",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parentId\": \"{{parentId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}/parent",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}", "parent"]
+            },
+            "description": "Moves the book in the `bookId` variable, with every book below it, under the book in the `parentId` variable.\n\nErrors: 400 if `parentId` is missing; 404 if either book doesn't exist; 409 if the book is the root, or if the new parent is the book itself or in its own branch."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Book has the new parent', () => {",
+                  "    pm.expect(pm.response.json().parentId).to.eql(pm.collectionVariables.get('parentId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
           "name": "Delete a book, keeping its branch",
           "request": {
             "method": "DELETE",

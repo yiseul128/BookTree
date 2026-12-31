@@ -25,6 +25,11 @@ export function updateBook(id: string, details: BookDetails): Promise<Book> {
   return apiFetch(`/api/books/${id}`, { method: 'PUT', body: details })
 }
 
+/** Moves a book, with its whole branch, under another book. */
+export function moveBook(id: string, parentId: string): Promise<Book> {
+  return apiFetch(`/api/books/${id}/parent`, { method: 'PUT', body: { parentId } })
+}
+
 /**
  * Deletes a book but keeps the ones below it: the successor, one of its children, takes its place.
  * successorId may be null if the book has no children.

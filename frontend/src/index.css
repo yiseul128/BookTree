@@ -36,6 +36,11 @@ body,
 }
 
 .app-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  /* Tall enough for a button, so the tree doesn't shift when one appears. */
+  min-height: 4rem;
   padding: 0.75rem 1.25rem;
   border-bottom: 1px solid var(--color-border);
 }
@@ -127,6 +132,26 @@ h1 {
 .book-node__handle {
   opacity: 0;
   pointer-events: none;
+}
+
+/* Books that can't be picked as the new parent while moving a book */
+.book-disabled .book-node {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Instructions in the header while moving a book */
+.move-banner {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.move-banner__text {
+  margin: 0;
 }
 
 /* Book details pop-up */

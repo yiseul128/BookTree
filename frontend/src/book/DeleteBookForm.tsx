@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { deleteBookKeepingBranch, deleteBranch, type Book } from '../api/books'
 import { errorMessage } from '../api/client'
+import { branchIds } from '../tree/branch'
 
 type DeleteBookFormProps = {
   book: Book
@@ -16,7 +17,7 @@ type DeleteBookFormProps = {
  */
 export function DeleteBookForm({ book, books, onDeleted, onCancel }: DeleteBookFormProps) {
   const children = books.filter((other) => other.parentId === book.id)
-  const branchSize = countBranch(book.id, books)
+  const branchSize = branchIds(book.id, books).size
 
   const [keepBranch, setKeepBranch] = useState(true)
   // With one child there is nothing to choose; with several, the user has to pick.
@@ -104,11 +105,4 @@ function SuccessorChoice({ options, successorId, onChoose }: SuccessorChoiceProp
       </select>
     </div>
   )
-}
-
-/** How many books a branch has, including the book it starts from. */
-function countBranch(id: string, books: Book[]): number {
-  return books
-    .filter((book) => book.parentId === id)
-    .reduce((total, child) => total + countBranch(child.id, books), 1)
 }
