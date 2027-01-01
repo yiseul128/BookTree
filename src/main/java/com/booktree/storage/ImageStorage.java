@@ -1,5 +1,6 @@
 package com.booktree.storage;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -15,5 +16,8 @@ public interface ImageStorage {
 
 	/** Deletes an image. Does nothing if there is none. */
 	void delete(String key);
+
+	/** Deletes any number of images. Keys without an image are ignored. */
+	void deleteAll(List<String> keys);
 
 }

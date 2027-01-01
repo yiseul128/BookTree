@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.booktree.error.InvalidRequestException;
 import com.booktree.error.NotFoundException;
@@ -72,6 +73,21 @@ public class CoverService {
 			throw noCover();
 		}
 		return storage.load(imageKey).orElseThrow(CoverService::noCover);
+	}
+
+	/**
+	 * Deletes the covers of deleted books. Runs only after the deletion is committed, so a book that
+	 * is still there never loses its cover. A failure is only logged, because the books are gone and
+	 * the files just waste storage.
+	 */
+	@TransactionalEventListener
+	void deleteCovers(BooksDeleted event) {
+		try {
+			storage.deleteAll(event.imageKeys());
+		}
+		catch (RuntimeException exception) {
+			log.warn("Couldn't delete all covers of deleted books: {}", event.imageKeys(), exception);
+		}
 	}
 
 	private Book pointToNewImage(Book book, String newKey) {

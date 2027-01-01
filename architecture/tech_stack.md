@@ -91,9 +91,9 @@ With no children, D is simply deleted. With one child, that child is C automatic
 **Delete book D with its whole branch:**
 1. Load the owner's books (the same single query used to show the tree) and collect D plus every descendant by following `parentId` links.
 2. `deleteMany({ ownerId, _id: { $in: [...] } })`.
-3. Delete their images from R2 in one batch request (up to 1,000 keys per request).
+3. After the transaction, delete their images from R2 in one batch request (up to 1,000 keys per request).
 
-If an image delete fails, the database is still correct. The leftover file is only wasted storage, and it can be logged or cleaned up later.
+In both cases, images are deleted only once the transaction has committed, so a rolled-back delete never loses a cover. If an image delete fails, the database is still correct and the request still succeeds. The leftover file is only wasted storage; its key is logged so it can be cleaned up later.
 
 **Move book N under new parent T:**
 1. Refuse if N is the root.

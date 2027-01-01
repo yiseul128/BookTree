@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,20 @@ class R2ImageStorageIT {
 		storage.delete("to-delete");
 
 		assertThat(storage.load("to-delete")).isEmpty();
+	}
+
+	// Verifies deleteAll removes the given images in one call, ignores missing keys and leaves other images.
+	@Test
+	void deleteAll_removesOnlyGivenImages() {
+		for (String key : List.of("first", "second", "other")) {
+			storage.save(key, new byte[] { 1 }, "image/png");
+		}
+
+		storage.deleteAll(List.of("first", "never-saved", "second"));
+
+		assertThat(storage.load("first")).isEmpty();
+		assertThat(storage.load("second")).isEmpty();
+		assertThat(storage.load("other")).isPresent();
 	}
 
 	// Verifies deleting a key that doesn't exist is not an error.

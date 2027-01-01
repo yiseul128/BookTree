@@ -3,6 +3,7 @@ package com.booktree.book;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import java.io.InputStream;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -132,6 +134,22 @@ class CoverServiceTests {
 		service.removeCover("b1");
 
 		verifyNoInteractions(storage);
+	}
+
+	// Verifies the covers of deleted books are deleted together in one call.
+	@Test
+	void deleteCovers_deletesAllImages() {
+		service.deleteCovers(new BooksDeleted(List.of("key-1", "key-2")));
+
+		verify(storage).deleteAll(List.of("key-1", "key-2"));
+	}
+
+	// Verifies a storage failure isn't passed on, so deleting the books still succeeds.
+	@Test
+	void deleteCovers_doesNotThrow_whenStorageFails() {
+		willThrow(new IllegalStateException("storage is down")).given(storage).deleteAll(any());
+
+		assertThatNoException().isThrownBy(() -> service.deleteCovers(new BooksDeleted(List.of(OLD_KEY))));
 	}
 
 	// Verifies loadCover opens the image stored under the book's key.
