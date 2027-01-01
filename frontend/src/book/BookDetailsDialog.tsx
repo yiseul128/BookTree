@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { addBook, updateBook, type Book, type BookDetails } from '../api/books'
+import { addBook, type Book, type BookDetails } from '../api/books'
 import { BookForm } from './BookForm'
 import { DeleteBookForm } from './DeleteBookForm'
 import { Dialog } from './Dialog'
+import { EditBookForm } from './EditBookForm'
 import { StarRating } from './StarRating'
 
 type Mode = 'view' | 'edit' | 'add-branch' | 'delete'
@@ -22,12 +23,6 @@ type BookDetailsDialogProps = {
 export function BookDetailsDialog({ book, books, onChanged, onMove, onClose }: BookDetailsDialogProps) {
   const [mode, setMode] = useState<Mode>('view')
   const showDetails = () => setMode('view')
-
-  async function saveEdit(details: BookDetails) {
-    await updateBook(book.id, details)
-    await onChanged()
-    showDetails()
-  }
 
   async function saveBranch(details: BookDetails) {
     await addBook(details, book.id)
@@ -49,7 +44,7 @@ export function BookDetailsDialog({ book, books, onChanged, onMove, onClose }: B
         </h2>
         {mode === 'view' && <DetailsView book={book} onChangeMode={setMode} onMove={onMove} />}
         {mode === 'edit' && (
-          <BookForm initial={book} submitLabel="Save" onSubmit={saveEdit} onCancel={showDetails} />
+          <EditBookForm book={book} onChanged={onChanged} onSaved={showDetails} onCancel={showDetails} />
         )}
         {mode === 'add-branch' && (
           <BookForm submitLabel="Add book" onSubmit={saveBranch} onCancel={showDetails} />

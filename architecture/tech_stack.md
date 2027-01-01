@@ -1,7 +1,7 @@
 # BookTree: Tech Stack
 
 **Status:** Draft. Some choices are decided and others are still open.
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-31
 
 Feature requirements are in [requirements.md](requirements.md).
 
@@ -35,7 +35,7 @@ Each choice is marked:
 | Custom domain | Needed before Google sign-in is opened to the public (about $10–15/year) | Proposed |
 | Frontend | React, React Flow, d3-hierarchy | Decided |
 | Frontend delivery | React build served by Spring Boot (one container) | Decided |
-| Image storage | Local disk in development; Cloudflare R2 in production | Decided |
+| Image storage | Cloudflare R2, from local development onward | Decided |
 | OpenShift | Optional practice deployment on the Red Hat Developer Sandbox | Proposed |
 
 ## 3. Backend
@@ -147,7 +147,7 @@ The frontend is built into static files and bundled into the Spring Boot app. Th
 | Current user | One `CurrentUser` service supplies the user ID to all business logic. The `local` profile returns a fixed placeholder user. The production setup returns the signed-in Google user. |
 | Queries | Every repository call filters by owner (for example, `findByIdAndOwnerId`). Another user's data returns 404. |
 | API | URLs never contain a user ID (`/api/books`, not `/api/users/{id}/books`). The server decides the owner. |
-| Images | R2 bucket is private. Keys are `users/{ownerId}/books/{bookId}/…`. Images are served through the API after an ownership check, or by short-lived signed links. |
+| Images | R2 bucket is private. Keys are `users/{ownerId}/books/{bookId}/…`. Images are served only through the API, after an ownership check. |
 | React | All API calls go through one fetch helper. A 401 response sends the user to sign in. |
 | Tests | A test from day one checks that user A can't read or change user B's books. |
 | Safety | The placeholder user is active only in the `local` Spring profile. The app refuses to start if the placeholder is enabled outside that profile. |
@@ -174,16 +174,17 @@ Free. Google sign-in with basic permissions (name, email, profile picture) has n
 
 ## 7. Image storage
 
-*Decided.*
+**Cloudflare R2, from local development onward.** *Decided.* It is S3-compatible, with about 10 GB free and no egress fees.
 
-| Environment | Storage |
-|---|---|
-| Local development | Local disk (a mounted folder) |
-| Production | Cloudflare R2 (S3-compatible, about 10 GB free, no egress fees) |
+- Development and production use separate buckets (`booktree-covers-dev` now, a production bucket later), each with its own API token limited to that bucket.
+- The app uses the AWS SDK for Java behind an `ImageStorage` interface. The endpoint, bucket and credentials come from the `R2_*` environment variables.
+- The app stores the file in R2 and saves only its key in the book document.
+- The bucket is private, and keys are scoped by owner (see section 6, Authentication). `GET /api/books/{id}/cover` checks the owner, then streams the image from R2.
+- Covers are JPEG, PNG or WebP, up to 5 MB. The type is detected from the file's content, not its name.
+- Every upload gets a new key, `users/{ownerId}/books/{bookId}/{random}`. The old file is deleted only after the book points to the new one. The key's last part is also the version in `coverUrl`, so browsers can cache covers without showing a replaced one.
+- Automated tests never connect to R2. Unit tests mock `ImageStorage`, and integration tests use S3Mock in Testcontainers.
 
-- The app stores the file and saves only its key in the book document.
-- The bucket is private, and keys are scoped by owner (see section 6, Authentication).
-- PaaS containers usually have temporary disks, so production must not rely on local disk.
+**Considered and not chosen:** local disk in development. Using R2 everywhere means one implementation, tested against the real service from the start.
 
 ## 8. Packaging and deployment
 

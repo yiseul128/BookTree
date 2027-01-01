@@ -117,6 +117,16 @@ class BookServiceTests {
 		verify(repository, never()).save(any());
 	}
 
+	// Verifies replaceImageKey changes only the saved book's cover and returns the book with its old cover.
+	@Test
+	void replaceImageKey_savesNewKeyAndReturnsPreviousBook() {
+		Book existing = new Book("b1", ME, "Title", "Author", "old-key", "memo", 2.0, "parent");
+		given(repository.findByIdAndOwnerId("b1", ME)).willReturn(Optional.of(existing));
+
+		assertThat(service.replaceImageKey("b1", "new-key")).isEqualTo(existing);
+		verify(repository).save(new Book("b1", ME, "Title", "Author", "new-key", "memo", 2.0, "parent"));
+	}
+
 	// Verifies moveBook changes only the moved book's parent, using the parent's stored ID.
 	@Test
 	void moveBook_savesBookUnderNewParent() {

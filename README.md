@@ -25,6 +25,21 @@ The app stores data in MongoDB Atlas. It reads the connection string from `MONGO
 
 Spring Boot reads `.env` from the working directory, so run the app from the project root. A real `MONGODB_URI` environment variable also works and takes precedence over `.env`.
 
+## Configure image storage
+
+Cover images are stored in a private Cloudflare R2 bucket. The app won't start without these settings.
+
+1. In the Cloudflare dashboard, turn on R2 and create a bucket named `booktree-covers-dev`. Leave public access off and don't specify a jurisdiction.
+2. Create an R2 API token with the **Object Read & Write** permission, limited to that bucket.
+3. Set these in `.env`, next to `MONGODB_URI`:
+   ```
+   R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+   R2_BUCKET=booktree-covers-dev
+   R2_ACCESS_KEY_ID=<access-key-id>
+   R2_SECRET_ACCESS_KEY=<secret-access-key>
+   ```
+   The endpoint doesn't include the bucket name.
+
 ## Run locally
 
 The app runs with the `local` Spring profile by default.
@@ -111,4 +126,4 @@ For a faster backend-only build, skip the frontend:
 .\mvnw.cmd verify    # unit tests, then integration tests (*IT)
 ```
 
-Integration tests start a temporary MongoDB with [Testcontainers](https://testcontainers.com/), so **Docker must be running** (for example, Docker Desktop). No test connects to Atlas.
+Integration tests start a temporary MongoDB and a fake S3 server ([S3Mock](https://github.com/adobe/S3Mock)) with [Testcontainers](https://testcontainers.com/), so **Docker must be running** (for example, Docker Desktop). No test connects to Atlas or R2.

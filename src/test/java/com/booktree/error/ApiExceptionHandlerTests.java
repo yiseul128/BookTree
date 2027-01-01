@@ -9,10 +9,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -21,7 +23,7 @@ import jakarta.validation.constraints.NotBlank;
 class ApiExceptionHandlerTests {
 
 	private final MockMvcTester mvc = MockMvcTester.of(List.of(new FailingController()),
-			builder -> builder.setControllerAdvice(new ApiExceptionHandler()).build());
+			builder -> builder.setControllerAdvice(new ApiExceptionHandler(DataSize.ofMegabytes(5))).build());
 
 	// Verifies an InvalidRequestException becomes a 400 ProblemDetail carrying its message.
 	@Test
@@ -56,6 +58,13 @@ class ApiExceptionHandlerTests {
 		assertProblem(post("{not json"), HttpStatus.BAD_REQUEST, "Failed to read request");
 	}
 
+	// Verifies an upload over the size limit becomes a 400 ProblemDetail that states the limit.
+	@Test
+	void uploadTooLarge_returns400WithLimit() {
+		assertProblem(mvc.get().uri("/too-large").exchange(), HttpStatus.BAD_REQUEST,
+				"The file is too large. It can be up to 5 MB.");
+	}
+
 	private MvcTestResult post(String body) {
 		return mvc.post().uri("/validated").contentType(MediaType.APPLICATION_JSON).content(body).exchange();
 	}
@@ -85,6 +94,11 @@ class ApiExceptionHandlerTests {
 		@GetMapping("/conflict")
 		void conflict() {
 			throw new ConflictException("conflict message");
+		}
+
+		@GetMapping("/too-large")
+		void tooLarge() {
+			throw new MaxUploadSizeExceededException(-1);
 		}
 
 		@PostMapping("/validated")

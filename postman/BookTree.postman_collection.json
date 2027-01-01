@@ -40,7 +40,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "books"]
             },
-            "description": "All books in the current user's tree, oldest first. Each book links to its parent by `parentId`; the root has `parentId: null`. An empty tree returns `[]`.\n\n`coverUrl` is always null until cover images are added (#18)."
+            "description": "All books in the current user's tree, oldest first. Each book links to its parent by `parentId`; the root has `parentId: null`. An empty tree returns `[]`.\n\n`coverUrl` is the path of the book's cover image, or null if it has none. It changes whenever the cover is replaced."
           },
           "event": [
             {
@@ -175,6 +175,85 @@
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "pm.test('Memo is cleared', () => pm.expect(pm.response.json().memo).to.be.null);"
                 ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Upload or replace a cover",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": [] }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}/cover",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}", "cover"]
+            },
+            "description": "Sets the cover image of the book in the `bookId` variable, replacing any existing one. Choose a JPEG, PNG or WebP file of up to 5 MB for `file` in the Body tab first.\n\nErrors: 400 if the file is missing, too large or not a supported image; 404 if the book doesn't exist."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Book has a cover URL', () => pm.expect(pm.response.json().coverUrl).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get a cover",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}/cover",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}", "cover"]
+            },
+            "description": "The cover image of the book in the `bookId` variable.\n\nErrors: 404 if the book doesn't exist or has no cover."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Body is an image', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\//));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Remove a cover",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}/cover",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}", "cover"]
+            },
+            "description": "Removes the cover image of the book in the `bookId` variable. Does nothing if it has none.\n\nErrors: 404 if the book doesn't exist."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"]
               }
             }
           ],

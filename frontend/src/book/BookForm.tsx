@@ -11,10 +11,12 @@ type BookFormProps = {
   /** Saves the details. If it throws, the form stays open and shows the error. */
   onSubmit: (details: BookDetails) => Promise<void>
   onCancel: () => void
+  /** Extra fields, shown below the details. */
+  children?: ReactNode
 }
 
 /** The fields for a book's details, used for both adding and editing. */
-export function BookForm({ initial, submitLabel, onSubmit, onCancel }: BookFormProps) {
+export function BookForm({ initial, submitLabel, onSubmit, onCancel, children }: BookFormProps) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [author, setAuthor] = useState(initial?.author ?? '')
   const [rating, setRating] = useState(initial?.rating?.toString() ?? '')
@@ -61,6 +63,7 @@ export function BookForm({ initial, submitLabel, onSubmit, onCancel }: BookFormP
       <Field label="Memo" error={fieldErrors.memo}>
         {(props) => <textarea {...props} rows={4} value={memo} onChange={(e) => setMemo(e.target.value)} />}
       </Field>
+      {children}
       {error !== null && (
         <p className="form-error" role="alert">
           {errorMessage(error)}

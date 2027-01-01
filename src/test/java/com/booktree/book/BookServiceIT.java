@@ -152,6 +152,8 @@ class BookServiceIT {
 		assertThatExceptionOfType(NotFoundException.class)
 				.isThrownBy(() -> service.updateBook(mine.id(), DETAILS));
 		assertThatExceptionOfType(NotFoundException.class)
+				.isThrownBy(() -> service.replaceImageKey(mine.id(), "their-image"));
+		assertThatExceptionOfType(NotFoundException.class)
 				.isThrownBy(() -> service.moveBook(mine.id(), mine.id()));
 		assertThatExceptionOfType(NotFoundException.class)
 				.isThrownBy(() -> service.deleteBookKeepingBranch(mine.id(), null));

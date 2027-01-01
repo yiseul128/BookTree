@@ -74,6 +74,11 @@ public record Book(
 		return new Book(id, ownerId, title, author, imageKey, memo, rating, newParentId);
 	}
 
+	/** This book with another cover image, or without one if the key is {@code null}. */
+	Book withImageKey(String newImageKey) {
+		return new Book(id, ownerId, title, author, newImageKey, memo, rating, parentId);
+	}
+
 	static boolean isValidRating(double rating) {
 		return rating >= MIN_RATING && rating <= MAX_RATING && rating * 2 == Math.rint(rating * 2);
 	}

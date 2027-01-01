@@ -15,7 +15,7 @@ export class ApiError extends Error {
 
 type ApiRequest = {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
-  /** Sent as JSON. */
+  /** FormData is sent as it is, for file uploads; anything else is sent as JSON. */
   body?: unknown
   signal?: AbortSignal
 }
@@ -39,12 +39,7 @@ export function setUnauthorizedHandler(handler: () => void) {
  * aborted, which keeps the browser's own AbortError.
  */
 export async function apiFetch<T>(path: string, { method = 'GET', body, signal }: ApiRequest = {}): Promise<T> {
-  const response = await send(path, {
-    method,
-    signal,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const response = await send(path, { method, signal, ...encodeBody(body) })
   if (response.status === 401) {
     onUnauthorized()
   }
@@ -52,6 +47,13 @@ export async function apiFetch<T>(path: string, { method = 'GET', body, signal }
     throw await toApiError(response)
   }
   return response.status === 204 ? (undefined as T) : response.json()
+}
+
+function encodeBody(body: unknown): Pick<RequestInit, 'headers' | 'body'> {
+  if (body === undefined) return {}
+  // The browser sets the Content-Type of form data itself, because it includes a generated boundary.
+  if (body instanceof FormData) return { body }
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {

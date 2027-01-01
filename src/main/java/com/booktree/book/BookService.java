@@ -33,6 +33,16 @@ public class BookService {
 	}
 
 	/**
+	 * One of the current user's books.
+	 *
+	 * @throws NotFoundException if it isn't one of the user's books
+	 */
+	public Book findMyBook(String id) {
+		return repository.findByIdAndOwnerId(id, currentUser.id())
+				.orElseThrow(() -> new NotFoundException("This book doesn't exist. It may have been deleted."));
+	}
+
+	/**
 	 * Adds a book to the current user's tree.
 	 *
 	 * @param parentId the book to branch off, or {@code null} to add the root of an empty tree
@@ -51,6 +61,21 @@ public class BookService {
 	@Transactional // so that saving can't bring back a book deleted at the same moment
 	public Book updateBook(String id, BookDetails details) {
 		return repository.save(findMyBook(id).withDetails(details));
+	}
+
+	/**
+	 * Points one of the current user's books to another cover image. The image files themselves are
+	 * handled by {@link CoverService}.
+	 *
+	 * @param newImageKey may be {@code null} for no cover
+	 * @return the book as it was before, so the caller knows which image is no longer used
+	 * @throws NotFoundException if it isn't one of the user's books
+	 */
+	@Transactional
+	public Book replaceImageKey(String id, String newImageKey) {
+		Book previous = findMyBook(id);
+		repository.save(previous.withImageKey(newImageKey));
+		return previous;
 	}
 
 	/**
@@ -168,11 +193,6 @@ public class BookService {
 	private Book newBook(BookDetails details, String parentId) {
 		return new Book(Book.newId(), currentUser.id(), details.title(), details.author(), null,
 				details.memo(), details.rating(), parentId);
-	}
-
-	private Book findMyBook(String id) {
-		return repository.findByIdAndOwnerId(id, currentUser.id())
-				.orElseThrow(() -> new NotFoundException("This book doesn't exist. It may have been deleted."));
 	}
 
 }
