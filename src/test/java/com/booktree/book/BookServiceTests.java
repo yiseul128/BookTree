@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 
 import com.booktree.error.ConflictException;
@@ -40,6 +41,9 @@ class BookServiceTests {
 
 	@Mock
 	private CurrentUser currentUser;
+
+	@Mock
+	private ApplicationEventPublisher events;
 
 	@InjectMocks
 	private BookService service;
@@ -115,6 +119,16 @@ class BookServiceTests {
 
 		assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.updateBook("other", DUNE));
 		verify(repository, never()).save(any());
+	}
+
+	// Verifies replaceImageKey changes only the saved book's cover and returns the book with its old cover.
+	@Test
+	void replaceImageKey_savesNewKeyAndReturnsPreviousBook() {
+		Book existing = new Book("b1", ME, "Title", "Author", "old-key", "memo", 2.0, "parent");
+		given(repository.findByIdAndOwnerId("b1", ME)).willReturn(Optional.of(existing));
+
+		assertThat(service.replaceImageKey("b1", "new-key")).isEqualTo(existing);
+		verify(repository).save(new Book("b1", ME, "Title", "Author", "new-key", "memo", 2.0, "parent"));
 	}
 
 	// Verifies moveBook changes only the moved book's parent, using the parent's stored ID.
@@ -216,6 +230,31 @@ class BookServiceTests {
 		service.deleteBranch("top");
 
 		verify(repository).deleteAllByOwnerIdAndIdIn(ME, List.of("top", "child", "grandchild"));
+	}
+
+	// Verifies keeping the branch announces only the deleted book's cover, not its child's.
+	@Test
+	void deleteBookKeepingBranch_announcesOnlyDeletedCover() {
+		givenBookWithChildren(book("b1", "parent").withImageKey("key-b1"),
+				book("c1", "b1").withImageKey("key-c1"));
+
+		service.deleteBookKeepingBranch("b1", null);
+
+		verify(events).publishEvent(new BooksDeleted(List.of("key-b1")));
+	}
+
+	// Verifies deleting a branch announces the covers of all its books, skipping the books without one.
+	@Test
+	void deleteBranch_announcesCoversOfWholeBranch() {
+		Book top = book("top", "root").withImageKey("key-top");
+		given(repository.findByIdAndOwnerId("top", ME)).willReturn(Optional.of(top));
+		given(repository.findAllByOwnerId(ME)).willReturn(List.of(
+				book("root", null).withImageKey("key-root"), top, book("child", "top"),
+				book("grandchild", "child").withImageKey("key-grandchild")));
+
+		service.deleteBranch("top");
+
+		verify(events).publishEvent(new BooksDeleted(List.of("key-top", "key-grandchild")));
 	}
 
 	// Verifies both ways of deleting report not found, and delete nothing, for a book that isn't the user's.

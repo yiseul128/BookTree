@@ -25,6 +25,17 @@ export function updateBook(id: string, details: BookDetails): Promise<Book> {
   return apiFetch(`/api/books/${id}`, { method: 'PUT', body: details })
 }
 
+/** Sets a book's cover image, replacing any existing one. */
+export function uploadCover(id: string, file: File): Promise<Book> {
+  const form = new FormData()
+  form.append('file', file)
+  return apiFetch(`/api/books/${id}/cover`, { method: 'PUT', body: form })
+}
+
+export function removeCover(id: string): Promise<void> {
+  return apiFetch(`/api/books/${id}/cover`, { method: 'DELETE' })
+}
+
 /** Moves a book, with its whole branch, under another book. */
 export function moveBook(id: string, parentId: string): Promise<Book> {
   return apiFetch(`/api/books/${id}/parent`, { method: 'PUT', body: { parentId } })

@@ -6,6 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,7 @@ import org.testcontainers.mongodb.MongoDBContainer;
 import com.booktree.config.MongoTransactionConfig;
 import com.booktree.error.ConflictException;
 import com.booktree.error.NotFoundException;
+import com.booktree.storage.ImageStorage;
 import com.booktree.user.CurrentUser;
 
 /**
@@ -33,7 +38,7 @@ import com.booktree.user.CurrentUser;
  */
 @DataMongoTest
 @Testcontainers
-@Import({ BookService.class, MongoTransactionConfig.class })
+@Import({ BookService.class, CoverService.class, MongoTransactionConfig.class })
 @TestPropertySource(properties = "spring.autoconfigure.exclude=")
 class BookServiceIT {
 
@@ -55,6 +60,9 @@ class BookServiceIT {
 
 	@MockitoBean
 	private CurrentUser currentUser;
+
+	@MockitoBean
+	private ImageStorage imageStorage;
 
 	@BeforeEach
 	void startWithEmptyTree() {
@@ -113,6 +121,35 @@ class BookServiceIT {
 		assertThat(service.findMyBooks()).containsExactly(root, other);
 	}
 
+	// Verifies a committed delete removes the covers from storage, and a storage failure doesn't undo or fail it.
+	@Test
+	void deleteBranch_deletesCoversAfterCommit_evenIfStorageFails() {
+		Book root = service.addBook(DETAILS, null);
+		Book top = service.addBook(DETAILS, root.id());
+		service.replaceImageKey(top.id(), "key-top");
+		willThrow(new IllegalStateException("storage is down")).given(imageStorage).deleteAll(List.of("key-top"));
+
+		service.deleteBranch(top.id());
+
+		verify(imageStorage).deleteAll(List.of("key-top"));
+		assertThat(service.findMyBooks()).containsExactly(root);
+	}
+
+	// Verifies no cover is deleted when the delete is rolled back, because the book still needs it.
+	@Test
+	void deleteBookKeepingBranch_keepsCover_whenRolledBack() {
+		Book root = service.addBook(DETAILS, null);
+		Book child = service.addBook(DETAILS, root.id());
+		service.replaceImageKey(root.id(), "key-root");
+		willThrow(new IllegalStateException("connection lost"))
+				.given(repository).save(argThat(book -> book != null && book.id().equals(child.id())));
+
+		assertThatIllegalStateException().isThrownBy(() -> service.deleteBookKeepingBranch(root.id(), null));
+
+		verifyNoInteractions(imageStorage);
+		assertThat(service.findMyBooks()).containsExactly(root.withImageKey("key-root"), child);
+	}
+
 	// Verifies a moved book is stored under its new parent and the books below it still point to it.
 	@Test
 	void moveBook_movesWholeBranch() {
@@ -151,6 +188,8 @@ class BookServiceIT {
 				.isThrownBy(() -> service.addBook(DETAILS, mine.id()));
 		assertThatExceptionOfType(NotFoundException.class)
 				.isThrownBy(() -> service.updateBook(mine.id(), DETAILS));
+		assertThatExceptionOfType(NotFoundException.class)
+				.isThrownBy(() -> service.replaceImageKey(mine.id(), "their-image"));
 		assertThatExceptionOfType(NotFoundException.class)
 				.isThrownBy(() -> service.moveBook(mine.id(), mine.id()));
 		assertThatExceptionOfType(NotFoundException.class)

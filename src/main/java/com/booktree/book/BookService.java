@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,14 +23,27 @@ public class BookService {
 
 	private final CurrentUser currentUser;
 
-	public BookService(BookRepository repository, CurrentUser currentUser) {
+	private final ApplicationEventPublisher events;
+
+	public BookService(BookRepository repository, CurrentUser currentUser, ApplicationEventPublisher events) {
 		this.repository = repository;
 		this.currentUser = currentUser;
+		this.events = events;
 	}
 
 	/** All books in the current user's tree. */
 	public List<Book> findMyBooks() {
 		return repository.findAllByOwnerId(currentUser.id());
+	}
+
+	/**
+	 * One of the current user's books.
+	 *
+	 * @throws NotFoundException if it isn't one of the user's books
+	 */
+	public Book findMyBook(String id) {
+		return repository.findByIdAndOwnerId(id, currentUser.id())
+				.orElseThrow(() -> new NotFoundException("This book doesn't exist. It may have been deleted."));
 	}
 
 	/**
@@ -51,6 +65,21 @@ public class BookService {
 	@Transactional // so that saving can't bring back a book deleted at the same moment
 	public Book updateBook(String id, BookDetails details) {
 		return repository.save(findMyBook(id).withDetails(details));
+	}
+
+	/**
+	 * Points one of the current user's books to another cover image. The image files themselves are
+	 * handled by {@link CoverService}.
+	 *
+	 * @param newImageKey may be {@code null} for no cover
+	 * @return the book as it was before, so the caller knows which image is no longer used
+	 * @throws NotFoundException if it isn't one of the user's books
+	 */
+	@Transactional
+	public Book replaceImageKey(String id, String newImageKey) {
+		Book previous = findMyBook(id);
+		repository.save(previous.withImageKey(newImageKey));
+		return previous;
 	}
 
 	/**
@@ -89,7 +118,7 @@ public class BookService {
 		Optional<Book> successor = chooseSuccessor(children, successorId);
 
 		// Deleted first: if it is the root, the successor can't become the root while it exists.
-		repository.deleteAllByOwnerIdAndIdIn(book.ownerId(), List.of(book.id()));
+		delete(book.ownerId(), List.of(book));
 		successor.ifPresent(chosen -> {
 			repository.save(chosen.withParent(book.parentId()));
 			children.stream()
@@ -107,7 +136,13 @@ public class BookService {
 	public void deleteBranch(String id) {
 		Book book = findMyBook(id);
 		List<Book> allBooks = repository.findAllByOwnerId(book.ownerId());
-		repository.deleteAllByOwnerIdAndIdIn(book.ownerId(), idsInBranch(book, allBooks));
+		delete(book.ownerId(), booksInBranch(book, allBooks));
+	}
+
+	private void delete(String ownerId, List<Book> books) {
+		repository.deleteAllByOwnerIdAndIdIn(ownerId, books.stream().map(Book::id).toList());
+		// CoverService deletes the covers once the transaction has committed.
+		events.publishEvent(BooksDeleted.of(books));
 	}
 
 	/** Walks up from {@code book} to the root, looking for {@code top} on the way. */
@@ -136,18 +171,18 @@ public class BookService {
 		return children.stream().findFirst();
 	}
 
-	/** The IDs of the given book and all its descendants. */
-	private static List<String> idsInBranch(Book top, List<Book> allBooks) {
+	/** The given book and all its descendants. */
+	private static List<Book> booksInBranch(Book top, List<Book> allBooks) {
 		Map<String, List<Book>> childrenByParentId = allBooks.stream()
 				.filter(book -> !book.isRoot())
 				.collect(Collectors.groupingBy(Book::parentId));
 
-		List<String> ids = new ArrayList<>(List.of(top.id()));
+		List<Book> branch = new ArrayList<>(List.of(top));
 		// The list grows while it is walked, until no book in it has children left to add.
-		for (int i = 0; i < ids.size(); i++) {
-			childrenByParentId.getOrDefault(ids.get(i), List.of()).forEach(child -> ids.add(child.id()));
+		for (int i = 0; i < branch.size(); i++) {
+			branch.addAll(childrenByParentId.getOrDefault(branch.get(i).id(), List.of()));
 		}
-		return ids;
+		return branch;
 	}
 
 	private Book addRoot(BookDetails details) {
@@ -168,11 +203,6 @@ public class BookService {
 	private Book newBook(BookDetails details, String parentId) {
 		return new Book(Book.newId(), currentUser.id(), details.title(), details.author(), null,
 				details.memo(), details.rating(), parentId);
-	}
-
-	private Book findMyBook(String id) {
-		return repository.findByIdAndOwnerId(id, currentUser.id())
-				.orElseThrow(() -> new NotFoundException("This book doesn't exist. It may have been deleted."));
 	}
 
 }

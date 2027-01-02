@@ -16,10 +16,18 @@ public record BookResponse(
 		String parentId) {
 
 	static BookResponse from(Book book) {
-		// Always null until covers are served from image storage (#18).
-		String coverUrl = null;
-		return new BookResponse(book.id(), book.title(), book.author(), coverUrl,
+		return new BookResponse(book.id(), book.title(), book.author(), coverUrl(book),
 				book.memo(), book.rating(), book.parentId());
+	}
+
+	private static String coverUrl(Book book) {
+		String imageKey = book.imageKey();
+		if (imageKey == null) {
+			return null;
+		}
+		// The key's last part is new for every upload, so browsers don't show a replaced cover from their cache.
+		String version = imageKey.substring(imageKey.lastIndexOf('/') + 1);
+		return "/api/books/%s/cover?v=%s".formatted(book.id(), version);
 	}
 
 }
